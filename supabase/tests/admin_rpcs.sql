@@ -60,7 +60,7 @@ begin
   assert not has_function_privilege('anon', 'public.admin_set_narration_enabled(boolean)', 'execute'), 'line 61';
   assert not has_function_privilege('anon', 'public.admin_set_narration_caps(integer,integer)', 'execute'), 'line 62';
   assert not has_function_privilege('anon', 'public.admin_set_narration_provider(text,boolean)', 'execute'), 'anon could switch a narration provider';
-  assert not has_function_privilege('anon', 'public.admin_set_ai_credit_settings(integer,integer,integer,numeric,numeric,numeric,numeric)', 'execute'), 'line 63';
+  assert not has_function_privilege('anon', 'public.admin_set_ai_credit_settings(integer,integer,integer,numeric,numeric,numeric,numeric,integer)', 'execute'), 'line 63';
   assert not has_function_privilege('anon', 'public.admin_write_audit(text,text,text,jsonb)', 'execute'), 'line 64';
   assert not has_function_privilege('authenticated', 'public._admin_audit_insert(text,text,text,jsonb)', 'execute'), 'line 65';
   assert not has_function_privilege('service_role', 'public._admin_audit_insert(text,text,text,jsonb)', 'execute'), 'line 66';

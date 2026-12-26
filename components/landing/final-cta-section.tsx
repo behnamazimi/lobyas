@@ -11,8 +11,8 @@ export function FinalCtaSection() {
           <span className="text-primary-text">Free to start.</span> At your own pace.
         </h2>
         <p className="mt-4 m-0 max-w-[52ch] text-base leading-relaxed text-base-content/85">
-          Free to start: you get AI credits when you join and a refill every month. Read, Review and
-          simple quizzes never use credits, and there are no due dates to fall behind on.
+          Free to start, with some AI every month. Read, Review and simple quizzes work without it,
+          and there are no due dates to fall behind on.
         </p>
         <div className="mt-6">
           <LandingCtas />

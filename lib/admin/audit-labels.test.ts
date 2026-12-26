@@ -71,6 +71,15 @@ describe("describeAudit", () => {
         new: { default_allowance: 90, monthly_refill: 20, quiz_cost: 3, story_cost: 4 },
       }).summary,
     ).toBe("Allowance 90, monthly 20, quiz 3, story 4");
+    expect(
+      describeAudit("set_ai_credit_settings", {
+        new: { starter: 50, monthly: 20, pro: 600, topup: 30, quiz: 1, story: [2, 0.5] },
+      }).summary,
+    ).toBe("Allowance 50, monthly 20, Pro 600, quiz 1, story 2 + 0.5 per term, top-up 30");
+    expect(
+      describeAudit("give_pro", { ends_at: "2027-06-30T23:59:59+00:00", note: "tester" }).summary,
+    ).toBe('Until 2027-06-30, "tester"');
+    expect(describeAudit("give_pro", { ends_at: null, note: null }).summary).toBe("No end date");
   });
 
   it("never trusts the shape of details", () => {

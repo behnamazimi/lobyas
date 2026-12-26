@@ -4,6 +4,7 @@ import { creditSettingsSchema, grantCreditsSchema } from "./settings-schema";
 const valid = {
   defaultAllowance: 100,
   monthlyRefill: 30,
+  proMonthly: 600,
   quizCreditsPerQuestion: 1,
   storyBaseCredits: 2,
   storyCreditsPerTerm: 0.5,

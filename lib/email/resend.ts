@@ -91,7 +91,7 @@ export async function sendWaitlistRequestNotification({
   });
 }
 
-/** A plain notice built with the shared email layout: collection request updates, credit top-ups. */
+/** A plain notice built with the shared email layout: collection request updates. */
 export async function sendRequestEmail({
   to,
   email,

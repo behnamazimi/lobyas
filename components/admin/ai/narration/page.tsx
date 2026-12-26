@@ -51,7 +51,7 @@ export function AdminNarrationPageClient({
     <>
       <AdminPageHeader
         title="Narration"
-        description="Control narration for terms and stories, which providers make it, and who can use it. Narration is never charged in AI credits."
+        description="Control narration for terms and stories, which providers make it, and who can use it. Hearing a term is free; the first listen to a story uses AI credits."
       />
 
       <AdminSettingRow

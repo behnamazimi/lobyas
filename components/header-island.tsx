@@ -1,5 +1,5 @@
 import { getSessionUser, getUserIsAdmin } from "@/lib/auth/require-session";
-import { aiCreditsMenuMode } from "@/lib/llm/central";
+import { planMenuMode } from "@/lib/llm/central";
 import { getStudyPhoneUserSettings } from "@/lib/streak/settings";
 import { EMPTY_STREAK } from "@/lib/streak/status";
 import { SiteHeader } from "@/components/site-header";
@@ -14,7 +14,7 @@ export async function HeaderIsland({ initialIsDark }: { initialIsDark: boolean }
         user={null}
         isAdmin={false}
         streak={EMPTY_STREAK}
-        aiCreditsMode="hidden"
+        planMode="hidden"
       />
     );
   }
@@ -30,7 +30,7 @@ export async function HeaderIsland({ initialIsDark }: { initialIsDark: boolean }
         user={user}
         isAdmin={isAdmin}
         streak={settings.streak}
-        aiCreditsMode={aiCreditsMenuMode()}
+        planMode={planMenuMode()}
       />
     );
   } catch {
@@ -41,7 +41,7 @@ export async function HeaderIsland({ initialIsDark }: { initialIsDark: boolean }
         user={user}
         isAdmin={false}
         streak={EMPTY_STREAK}
-        aiCreditsMode="hidden"
+        planMode="hidden"
       />
     );
   }

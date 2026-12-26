@@ -33,6 +33,7 @@ type PriceRow = {
 
 const policies: PolicyRow[] = [
   { id: 3, source: "self_topup", amount: 30, effective_to: null },
+  { id: 4, source: "pro", amount: 600, effective_to: null },
   { id: 2, source: "monthly", amount: 20, effective_to: null },
   { id: 1, source: "starter", amount: 50, effective_to: null },
 ];
@@ -68,6 +69,7 @@ describe("getAiCreditSettingsForAdmin", () => {
       enabled: true,
       defaultAllowance: 50,
       monthlyRefill: 20,
+      proMonthly: 600,
       selfTopupAmount: 30,
       quizCreditsPerQuestion: 1,
       storyBaseCredits: 2,

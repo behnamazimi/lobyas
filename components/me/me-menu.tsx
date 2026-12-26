@@ -7,12 +7,11 @@ import { logout } from "@/app/(private)/auth/actions";
 import { ADMIN_NAV_ITEMS, emailInitials } from "@/components/app/account-nav";
 import { useShell } from "@/components/app/shell/shell-context";
 import { StreakBadge } from "@/components/streak-badge";
-import { pluralize } from "@/lib/utils";
+import { planName } from "@/lib/plan/plan";
 import { ReportIssueSheet } from "@/components/issues/report-issue-sheet";
 import { INSTALL_MENU_LABEL, useInstallAction } from "@/components/pwa/install-prompt";
 import { ConsentSettingsButton } from "@/components/consent/consent-settings-button";
 import { Divider, ListRow, Pill, SectionCard, SegmentedControl } from "@/components/kit";
-import { TopUpSheet, type CreditsSummary } from "@/components/ai-credits/top-up-sheet";
 import { markSignedOut, restoreSignedIn } from "@/lib/auth/auth-state";
 import { ISSUE_COPY } from "@/lib/issues/copy";
 import { LEGAL_LINKS } from "@/lib/site";
@@ -34,11 +33,16 @@ function readTheme(): string {
 const LEGAL_LINK_CLASS =
   "flex min-h-11 items-center text-sm font-semibold text-muted underline underline-offset-2 hover:text-muted";
 
-export function MeMenu({ credits }: { credits: CreditsSummary | null }) {
+export type PlanSummary = {
+  isPro: boolean;
+  /** What the AI that is left is enough for, or null when it is used up. */
+  aiLeft: string | null;
+};
+
+export function MeMenu({ plan }: { plan: PlanSummary | null }) {
   const { email, isAdmin, initialIsDark, streak } = useShell();
   const install = useInstallAction();
   const [reportOpen, setReportOpen] = useState(false);
-  const [creditsOpen, setCreditsOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const theme = useSyncExternalStore(subscribeToTheme, readTheme, () =>
     initialIsDark ? DARK_THEME : LIGHT_THEME,
@@ -74,26 +78,14 @@ export function MeMenu({ credits }: { credits: CreditsSummary | null }) {
             <StreakBadge streak={streak} variant="row" className="min-h-0 p-0" />
           </div>
         </div>
-        {credits ? (
+        {plan ? (
           <div className="flex items-center gap-2.5 rounded-2xl bg-quiz-tint py-2.5 pr-2 pl-3 text-quiz-text">
             <Sparkles className="size-5 shrink-0" strokeWidth={2.2} aria-hidden />
             <p className="m-0 flex-1 text-sm font-bold">
-              {credits.remaining > 0 ? (
-                <>
-                  <strong className="font-extrabold">
-                    {pluralize(credits.remaining, "AI credit")}
-                  </strong>{" "}
-                  for AI quizzes and Stories
-                </>
-              ) : (
-                <strong className="font-extrabold">No AI credits left</strong>
-              )}
+              <strong className="block font-extrabold">{planName(plan)}</strong>
+              {plan.aiLeft ? `AI left for ${plan.aiLeft}` : "You've used your AI for now"}
             </p>
-            <Pill
-              variant="secondary"
-              className="text-quiz-text"
-              onClick={() => setCreditsOpen(true)}
-            >
+            <Pill href="/app/settings?tab=ai" variant="secondary" className="text-quiz-text">
               Details
             </Pill>
           </div>
@@ -125,7 +117,7 @@ export function MeMenu({ credits }: { credits: CreditsSummary | null }) {
         <ListRow
           href="/app/settings"
           label="Settings"
-          subline="AI credits, account"
+          subline="Your plan, account"
           icon={icon(Settings)}
         />
         {isAdmin
@@ -186,9 +178,6 @@ export function MeMenu({ credits }: { credits: CreditsSummary | null }) {
         <ConsentSettingsButton className={LEGAL_LINK_CLASS} />
       </nav>
       <ReportIssueSheet isOpen={reportOpen} onOpenChange={setReportOpen} />
-      {credits ? (
-        <TopUpSheet isOpen={creditsOpen} onOpenChange={setCreditsOpen} credits={credits} />
-      ) : null}
     </div>
   );
 }

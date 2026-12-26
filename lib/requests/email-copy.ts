@@ -49,7 +49,7 @@ function layout({ heading, paragraphs, button }: Layout): { text: string; html: 
   return { text, html };
 }
 
-export function build(subject: string, content: Layout): RequestEmail {
+function build(subject: string, content: Layout): RequestEmail {
   return { subject, ...layout(content) };
 }
 

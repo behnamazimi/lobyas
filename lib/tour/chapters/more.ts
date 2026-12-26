@@ -58,8 +58,8 @@ export const MORE_CHAPTERS = [
     steps: [
       {
         target: "settings-ai",
-        title: "Unlock AI features",
-        body: "AI quizzes and Stories run on AI credits. Check your balance here.",
+        title: "Your plan",
+        body: "See your plan and how much AI is left for quizzes and Stories.",
       },
     ],
   },

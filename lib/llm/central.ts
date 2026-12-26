@@ -1,4 +1,4 @@
-import type { AiCreditsMenuMode } from "@/lib/ai-credits/menu-line";
+import type { PlanMenuMode } from "@/lib/plan/menu-line";
 import type { LlmProvider } from "./types";
 
 export type CentralLlmConfig = { provider: LlmProvider; apiKey: string };
@@ -23,7 +23,7 @@ export function getCentralLlmConfig(): CentralLlmConfig | null {
   return { provider, apiKey };
 }
 
-/** Whether the account menus should mention AI credits at all. */
-export function aiCreditsMenuMode(): AiCreditsMenuMode {
-  return getCentralLlmConfig() ? "credits" : "hidden";
+/** Whether the account menus show the plan. Without the app's AI key there is nothing to tell apart. */
+export function planMenuMode(): PlanMenuMode {
+  return getCentralLlmConfig() ? "shown" : "hidden";
 }

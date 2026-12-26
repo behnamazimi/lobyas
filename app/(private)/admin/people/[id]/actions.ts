@@ -43,6 +43,35 @@ export async function setUserSuspended(input: {
   }, revalidateFor(input.userId));
 }
 
+const giveProSchema = z.object({
+  userId: z.string().uuid(),
+  note: z.string().trim().max(REASON_MAX, "Keep the note short."),
+  /** A day (YYYY-MM-DD); Pro ends with it, UTC. Blank means no end. */
+  endsOn: z
+    .string()
+    .trim()
+    .regex(/^(\d{4}-\d{2}-\d{2})?$/, "Pick a date."),
+});
+
+export async function givePro(input: { userId: string; note: string; endsOn: string }) {
+  return runAdminAction(async ({ supabase }) => {
+    const { userId, note, endsOn } = parse(giveProSchema, input);
+    const { error } = await supabase.rpc("admin_give_pro", {
+      p_user_id: userId,
+      p_note: note,
+      ...(endsOn ? { p_ends_at: `${endsOn}T23:59:59Z` } : {}),
+    });
+    if (error) throwRpcError(error);
+  }, revalidateFor(input.userId));
+}
+
+export async function endPro(userId: string) {
+  return runAdminAction(async ({ supabase }) => {
+    const { error } = await supabase.rpc("admin_end_pro", { p_user_id: userId });
+    if (error) throwRpcError(error);
+  }, revalidateFor(userId));
+}
+
 const deleteSchema = targetSchema.extend({
   confirmEmail: z.string().trim().min(1, "Type their email."),
 });

@@ -69,6 +69,7 @@ export async function getAiCreditSettingsForAdmin(client: Client): Promise<AiCre
     enabled: data.enabled,
     defaultAllowance: amount("starter"),
     monthlyRefill: amount("monthly"),
+    proMonthly: amount("pro"),
     selfTopupAmount: amount("self_topup"),
     quizCreditsPerQuestion: price("quiz").perUnit,
     storyBaseCredits: price("story").base,

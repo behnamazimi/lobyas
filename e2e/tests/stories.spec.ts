@@ -35,7 +35,7 @@ test.describe("Stories", () => {
     await drainCredits(user.id);
     await gotoReady(page, `/app/read/stories?collection=${collectionId}`);
 
-    await expect(page.getByText("You've used your AI credits for now.")).toBeVisible();
+    await expect(page.getByText("You've used your AI for now.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Write a story" })).toHaveCount(0);
   });
 });

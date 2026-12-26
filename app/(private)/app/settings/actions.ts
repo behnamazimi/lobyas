@@ -8,6 +8,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { getMyCreditSchedule } from "@/lib/ai-credits/repository";
 import type { CreditSchedule } from "@/lib/ai-credits/types";
 import { getAiAccessView } from "@/lib/llm/access";
+import { getMyPlan, type Plan } from "@/lib/plan/plan";
 import { deleteUserScreenshots } from "@/lib/issues/storage";
 
 export type AccountSettings = { email: string | null; hasPassword: boolean };
@@ -98,14 +99,28 @@ export async function changePasswordAction(
   return { success: true, id: crypto.randomUUID() };
 }
 
-export async function getLlmSettingsData() {
+export async function getPlanSettingsData() {
   const auth = await requireAuthenticatedClient();
   if ("error" in auth) {
     return { error: "Log in to view settings." as const };
   }
 
   const ai = await getAiAccessView(auth.supabase);
-  return { ai, schedule: await getCreditSchedule(auth.supabase, ai) };
+  const [schedule, plan] = await Promise.all([
+    getCreditSchedule(auth.supabase, ai),
+    getPlan(auth.supabase),
+  ]);
+  return { ai, schedule, plan };
+}
+
+/** A failure just hides the row, since the rest of the panel still helps. */
+async function getPlan(supabase: Client): Promise<Plan | null> {
+  try {
+    return await getMyPlan(supabase);
+  } catch (err) {
+    console.error("Couldn't load the plan:", err);
+    return null;
+  }
 }
 
 /** When credits refill and lapse. Credits off, or any failure, just hides the row. */

@@ -65,6 +65,14 @@ test.describe("Public pages", () => {
     await expect(page.locator("[data-chrome]")).toHaveAttribute("data-chrome", "study");
   });
 
+  test("a signed-out visitor sees what each plan includes", async ({ page }) => {
+    await page.goto("/pricing");
+
+    await expect(page.getByRole("heading", { name: "Pro", exact: true })).toBeVisible();
+    await expect(page.getByText(/Some AI every month: about \d+ short stories/)).toBeVisible();
+    await expect(page.getByText(/Much more AI every month: about \d+ short stories/)).toBeVisible();
+  });
+
   test("a signed-in member adds a public collection to their library", async ({ page, user }) => {
     await gotoReady(page, "/collections/standup");
     await page

@@ -14,7 +14,7 @@ export function noAiFailure(
   }
   if (reason === "exhausted") {
     return {
-      error: `You've used your AI credits for now, so you can't ${activity}.`,
+      error: `You've used your AI for now, so you can't ${activity}.`,
       reason: "credits",
     };
   }
@@ -26,14 +26,14 @@ export function noAiFailure(
 
 /** The reservation was refused: too little balance for this request, or credits are switched off. */
 export function creditsRefusedFailure(
-  outcome: { reason: "insufficient" | "disabled"; remaining: number; cost: number },
+  outcome: { reason: "insufficient" | "disabled" },
   what: string,
 ): Failure {
   if (outcome.reason === "disabled") {
     return { error: AI_TEMPORARILY_UNAVAILABLE, reason: "unavailable" };
   }
   return {
-    error: `This ${what} needs ${outcome.cost} credits and you have ${outcome.remaining}. Try a smaller one.`,
+    error: `There isn't enough AI left for this ${what}. Try a smaller one.`,
     reason: "credits",
   };
 }

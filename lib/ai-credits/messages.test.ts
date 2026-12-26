@@ -12,11 +12,11 @@ describe("failure copy", () => {
     expect(failure.error).not.toMatch(/credit/i);
   });
 
-  it("keeps the existing copy for the credits outcomes", () => {
+  it("says what went wrong without counting credits", () => {
     expect(noAiFailure("none", "x").error).toMatch(/isn't available/);
     expect(noAiFailure("exhausted", "x")).toMatchObject({ reason: "credits" });
-    expect(
-      creditsRefusedFailure({ reason: "insufficient", remaining: 2, cost: 5 }, "quiz").error,
-    ).toMatch(/needs 5 credits and you have 2/);
+    expect(creditsRefusedFailure({ reason: "insufficient" }, "quiz").error).toMatch(
+      /isn't enough AI left for this quiz/,
+    );
   });
 });

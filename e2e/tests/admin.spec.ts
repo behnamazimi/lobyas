@@ -3,6 +3,8 @@ import { sql } from "../support/db";
 import { APP_URL } from "../support/env";
 import { stub } from "../support/stub-client";
 import { gotoReady } from "../support/navigation";
+import { creditsLeft } from "../support/credits";
+import { createUser, signInContext } from "../support/users";
 
 test.describe("Admin area", () => {
   test("a member does not see the admin area", async ({ page, user: _user }) => {
@@ -48,6 +50,36 @@ test.describe("Admin area", () => {
       await expect
         .poll(async () => (await stub.outbox()).some((mail) => mail.to.includes(email)))
         .toBe(true);
+    });
+
+    test("giving Pro reaches the member's settings, and ending it does too", async ({
+      page,
+      browser,
+    }) => {
+      const member = await createUser();
+      const before = await creditsLeft(member.id);
+
+      await gotoReady(page, `/admin/people/${member.id}`);
+      await page.getByLabel("Ends on (optional)").fill("2099-06-30");
+      await page.getByRole("button", { name: "Give Pro" }).click();
+      await expect(page.getByText(/until 2099-06-30/)).toBeVisible();
+      expect(await creditsLeft(member.id)).toBeGreaterThan(before);
+
+      const memberContext = await browser.newContext({
+        baseURL: APP_URL,
+        storageState: { cookies: [], origins: [] },
+      });
+      await signInContext(memberContext, member);
+      const settings = await memberContext.newPage();
+      await gotoReady(settings, "/app/settings");
+      await expect(settings.getByText(/until June 30, 2099 \(UTC\)/)).toBeVisible();
+
+      await page.getByRole("button", { name: "End Pro" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "End Pro" }).click();
+      await expect(page.getByRole("button", { name: "Give Pro" })).toBeVisible();
+      await settings.reload();
+      await expect(settings.getByRole("heading", { name: "Free plan" })).toBeVisible();
+      await memberContext.close();
     });
   });
 });

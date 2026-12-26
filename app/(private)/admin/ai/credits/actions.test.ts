@@ -134,6 +134,7 @@ describe("the other admin actions", () => {
     const valid = {
       defaultAllowance: 100,
       monthlyRefill: 30,
+      proMonthly: 600,
       quizCreditsPerQuestion: 1,
       storyBaseCredits: 2,
       storyCreditsPerTerm: 0.5,
@@ -147,6 +148,7 @@ describe("the other admin actions", () => {
         args: {
           p_starter: 100,
           p_monthly: 30,
+          p_pro: 600,
           p_topup: 30,
           p_quiz_per_question: 1,
           p_story_base: 2,

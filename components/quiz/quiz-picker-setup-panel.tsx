@@ -144,10 +144,14 @@ export function QuizPickerSetupPanel(props: QuizPickerStepProps) {
 
       <div className="flex shrink-0 flex-col gap-2">
         <p className="m-0 text-center text-[13px] font-bold text-quiz-text">
-          <QuizPickerFooterHint questionStyle={questionStyle} ai={ai} cost={use.cost} />
+          <QuizPickerFooterHint
+            questionStyle={questionStyle}
+            ai={ai}
+            overBalance={use.overBalance}
+          />
         </p>
         {gate?.kind === "top-up" ? (
-          <TopUpButton size="lg" amount={gate.amount} />
+          <TopUpButton size="lg" />
         ) : (
           <Pill size="lg" onClick={onStartQuiz} disabled={startDisabled}>
             Start quiz

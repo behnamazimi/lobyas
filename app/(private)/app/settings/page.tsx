@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import { getAccountSettingsData, getLlmSettingsData } from "@/app/(private)/app/settings/actions";
+import { getAccountSettingsData, getPlanSettingsData } from "@/app/(private)/app/settings/actions";
 import { requireAuthenticatedClient } from "@/lib/auth/require-session";
 import { AccountPanel } from "@/components/settings/account-panel";
-import { LlmPanel } from "@/components/settings/llm-panel";
+import { PlanPanel } from "@/components/settings/plan-panel";
 import { ScrollToSettingsPanel, type SettingsTabId } from "@/components/settings/ui";
 import { PanelSkeleton } from "@/components/page-skeleton";
 
@@ -19,12 +19,12 @@ function parseTab(value: string | undefined): SettingsTabId | null {
   return null;
 }
 
-async function LlmPanelServer() {
-  const setup = await getLlmSettingsData();
+async function PlanPanelServer() {
+  const setup = await getPlanSettingsData();
   if ("error" in setup) {
     return <p className="text-sm font-semibold text-muted">{setup.error}</p>;
   }
-  return <LlmPanel ai={setup.ai} schedule={setup.schedule} />;
+  return <PlanPanel plan={setup.plan} ai={setup.ai} schedule={setup.schedule} />;
 }
 
 async function AccountPanelServer() {
@@ -48,7 +48,7 @@ export default async function SettingsRoute({ searchParams }: PageProps) {
     <div className="flex flex-col gap-3">
       {tab ? <ScrollToSettingsPanel tab={tab} /> : null}
       <Suspense fallback={<PanelSkeleton />}>
-        <LlmPanelServer />
+        <PlanPanelServer />
       </Suspense>
       <Suspense fallback={<PanelSkeleton />}>
         <AccountPanelServer />

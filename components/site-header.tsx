@@ -18,7 +18,7 @@ import { SkeletonBar } from "@/components/page-skeleton";
 import { StreakBadge } from "@/components/streak-badge";
 import type { StreakSummary } from "@/lib/streak/status";
 import { ThemeToggle } from "@/components/theme-toggle";
-import type { AiCreditsMenuMode } from "@/lib/ai-credits/menu-line";
+import type { PlanMenuMode } from "@/lib/plan/menu-line";
 import { AUTHENTICATED_HOME_PATH } from "@/lib/auth/safe-next-path";
 import { cn } from "@/lib/utils";
 
@@ -60,14 +60,14 @@ export function SiteHeader({
   user,
   isAdmin,
   streak,
-  aiCreditsMode,
+  planMode,
   cachedPage = false,
 }: {
   initialIsDark: boolean;
   user: { email?: string | null } | null;
   isAdmin: boolean;
   streak: StreakSummary;
-  aiCreditsMode: AiCreditsMenuMode;
+  planMode: PlanMenuMode;
   /** Cached pages don't know the visitor yet. The signed-in parts are in the page
    *  too, and `signed-in:` shows them while the account loads. */
   cachedPage?: boolean;
@@ -127,11 +127,7 @@ export function SiteHeader({
           )}
           <ThemeToggle initialIsDark={initialIsDark} />
           {user ? (
-            <ProfileMenu
-              email={user.email ?? "Account"}
-              isAdmin={isAdmin}
-              aiCreditsMode={aiCreditsMode}
-            />
+            <ProfileMenu email={user.email ?? "Account"} isAdmin={isAdmin} planMode={planMode} />
           ) : (
             <>
               <span className={cn("contents", cachedPage && "signed-in:hidden")}>

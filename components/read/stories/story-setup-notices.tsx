@@ -5,6 +5,7 @@ import { Pill } from "@/components/kit";
 import { PIECE_LENGTH_LABELS } from "@/components/read/stories/story-setup-fields";
 import { creditGate, isExhausted } from "@/lib/ai-credits/gate";
 import { largestFittingLength } from "@/lib/stories/credit-fit";
+import { moreStoriesHint } from "@/lib/plan/ai-allowance";
 import type { PieceLength } from "@/lib/stories/types";
 import {
   AI_CREDITS_LOW_THRESHOLD,
@@ -13,6 +14,7 @@ import {
   type CreditUse,
 } from "@/lib/llm/types";
 
+/** Says how much is left only when it is running low. */
 export function StoryFooterHint({
   use,
   hasEnoughTerms,
@@ -20,15 +22,11 @@ export function StoryFooterHint({
   use: CreditUse;
   hasEnoughTerms: boolean;
 }) {
-  if (!hasEnoughTerms || use.overBalance || !use.credits) return null;
+  const { credits } = use;
+  if (!hasEnoughTerms || use.overBalance || !credits) return null;
+  if (credits.remaining > AI_CREDITS_LOW_THRESHOLD) return null;
 
-  return (
-    <>
-      This story uses <span className="tabular-nums">{use.cost}</span> credits ·{" "}
-      <span className="tabular-nums">{use.credits.remaining}</span> left
-      {use.credits.remaining <= AI_CREDITS_LOW_THRESHOLD ? ", running low." : "."}
-    </>
-  );
+  return moreStoriesHint(credits.remaining, credits.costs);
 }
 
 /** AI is off for this account. Running out of credits is a different case,
@@ -63,20 +61,13 @@ export function StoryCreditGate({
   eligibleCount: number;
   onFit: (length: PieceLength) => void;
 }) {
-  const { credits, cost } = use;
+  const { credits } = use;
   const gate = creditGate(ai.topUp);
   const fitLength = credits
     ? largestFittingLength(pieceLength, eligibleCount, credits.remaining, credits.costs)
     : null;
 
-  const summary = credits ? (
-    <>
-      This story needs <span className="tabular-nums">{cost}</span> credits and you have{" "}
-      <span className="tabular-nums">{credits.remaining}</span>.
-    </>
-  ) : (
-    <>You&apos;ve used your AI credits for now.</>
-  );
+  const summary = credits ? "Not enough AI left for this story." : "You've used your AI for now.";
 
   return (
     <CreditGateNotice gate={gate} summary={summary}>

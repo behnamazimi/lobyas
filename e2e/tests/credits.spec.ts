@@ -68,11 +68,8 @@ test.describe("AI credits", () => {
 
     await gotoReady(page, `/app/quiz?collection=${collectionId}`);
     await page.getByRole("radio", { name: /^AI/ }).click({ force: true });
-    await page.getByRole("button", { name: /free credits/i }).click();
+    await page.getByRole("button", { name: "Get more for free" }).click();
 
     await expect.poll(() => creditsLeft(user.id)).toBe(30);
-    await expect
-      .poll(async () => (await stub.outbox()).some((mail) => mail.to.includes(user.email)))
-      .toBe(true);
   });
 });

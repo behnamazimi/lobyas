@@ -3,25 +3,17 @@ import { creditsLeft, drainCredits } from "../support/credits";
 import { gotoReady } from "../support/navigation";
 
 test.describe("Settings", () => {
-  test("the AI credits balance matches what the account holds", async ({ page, user }) => {
-    await gotoReady(page, "/app/settings");
-    const left = await creditsLeft(user.id);
-
-    await expect(page.getByText(new RegExp(`${left} of \\d+ credits left`))).toBeVisible();
-  });
-
-  test("the credits strip on Me opens the top-up sheet and claims free credits", async ({
-    page,
-    user,
-  }) => {
+  test("someone who used up their AI can get more from Me", async ({ page, user }) => {
     await drainCredits(user.id);
     await gotoReady(page, "/app/me");
-    await page.getByRole("button", { name: "Details" }).click();
+    await expect(page.getByText("Free plan")).toBeVisible();
+    await page.getByRole("link", { name: "Details" }).click();
 
-    const sheet = page.getByRole("dialog", { name: "AI credits" });
-    await sheet.getByRole("button", { name: /free credits/i }).click();
+    await expect(page.getByText("You've used your AI for now.")).toBeVisible();
+    await page.getByRole("button", { name: "Get more for free" }).click();
 
     await expect.poll(() => creditsLeft(user.id)).toBe(30);
+    await expect(page.getByText(/Enough for about 6 short stories/)).toBeVisible();
   });
 
   test("a member can sign out", async ({ page, user: _user }) => {

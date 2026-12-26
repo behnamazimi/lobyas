@@ -11,14 +11,11 @@ export function TopUpButton({
   size,
   variant,
   className,
-  amount,
   onAdded,
 }: {
   size?: "md" | "lg";
   variant?: "primary" | "soft";
   className?: string;
-  /** The free credits on offer, so the label can say how many. */
-  amount?: number;
   onAdded?: () => void;
 }) {
   const router = useRouter();
@@ -39,7 +36,7 @@ export function TopUpButton({
         router.refresh();
         return;
       }
-      toast(TOPUP_COPY.added(result.added), "success");
+      toast(TOPUP_COPY.added, "success");
       onAdded?.();
       router.refresh();
     });
@@ -47,7 +44,7 @@ export function TopUpButton({
 
   return (
     <Pill size={size} variant={variant} className={className} onClick={topUp} disabled={isPending}>
-      {isPending ? TOPUP_COPY.working : amount ? TOPUP_COPY.buttonFor(amount) : TOPUP_COPY.button}
+      {isPending ? TOPUP_COPY.working : TOPUP_COPY.button}
     </Pill>
   );
 }
