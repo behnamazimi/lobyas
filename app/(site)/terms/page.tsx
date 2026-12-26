@@ -16,7 +16,7 @@ export default function TermsPageRoute() {
     <LegalPage
       title="Terms"
       description="The ground rules for using Lobyas."
-      updated="4 October 2026"
+      updated="26 December 2026"
     >
       <Terms components={legalProse} />
     </LegalPage>

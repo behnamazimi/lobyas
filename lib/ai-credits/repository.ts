@@ -42,10 +42,10 @@ async function getMyTopUpState(client: Client): Promise<TopUpState> {
   if (error) throw error;
 
   const row = data?.[0];
-  if (!row) return { available: false, reason: "off", amount: 0 };
-  if (row.available) return { available: true, amount: row.amount };
+  if (!row) return { available: false, reason: "off" };
+  if (row.available) return { available: true };
   const reason = row.reason === "balance" || row.reason === "already-today" ? row.reason : "off";
-  return { available: false, reason, amount: row.amount };
+  return { available: false, reason };
 }
 
 /** When the signed-in user's credits next refill and lapse. Pass the user-scoped client. */
@@ -80,7 +80,6 @@ export async function getMyCreditState(client: Client): Promise<CreditState | nu
 
   return {
     enabled: row.enabled,
-    total: row.total,
     remaining: row.remaining,
     costs,
     topUp,
