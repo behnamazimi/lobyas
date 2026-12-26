@@ -21,6 +21,10 @@ export const DEFAULT_GOALS: DailyGoals = {
   quiz: GOAL_PRESETS.quiz.steady,
 };
 
+/** How far ahead a goal date can be, which is as far as the forecast looks.
+ *  my_set_goal_date has the same limit. */
+export const MAX_GOAL_DATE_DAYS = 365;
+
 const GOAL_STEP = 5;
 const GOAL_MAX = 200;
 

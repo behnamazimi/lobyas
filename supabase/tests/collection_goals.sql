@@ -1,5 +1,5 @@
 -- Daily goals per collection: counts, celebration claims, "all collections",
--- the new-collection default and cleanup on leaving. One transaction that
+-- the new-collection default, dates and cleanup on leaving. One transaction that
 -- rolls back:
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/collection_goals.sql
 begin;
@@ -133,6 +133,77 @@ begin
   execute 'reset role';
   assert not exists (select 1 from public.collection_goals where user_id = u), 'no goals remain';
   assert (select new_collection_goals is null from public.user_settings where user_id = u), 'the default is cleared';
+end;
+$$;
+
+-- Dates to be ready by.
+do $$
+declare
+  u uuid := pg_temp.make_user('cg-date@example.test');
+  a uuid;
+  b uuid;
+  v_day date := (now() at time zone 'UTC')::date + 60;
+  v_failed boolean;
+begin
+  insert into public.user_settings (user_id, timezone) values (u, 'UTC')
+  on conflict (user_id) do update set timezone = 'UTC';
+  insert into public.collections (name, owner_id) values ('CG D1', u) returning id into a;
+  insert into public.collections (name, owner_id) values ('CG D2', u) returning id into b;
+
+  assert not has_function_privilege('anon', 'public.my_set_goal_date(uuid,date,jsonb,date)', 'execute'), 'anon can set a date';
+
+  -- Free members are refused.
+  perform pg_temp.act_as(u);
+  v_failed := false;
+  begin perform public.my_set_goal_date(a, v_day, pg_temp.goals(20, 20, 10));
+  exception when others then v_failed := sqlerrm like 'A date is part of Pro%'; end;
+  assert v_failed, 'a Free member set a date';
+
+  execute 'reset role';
+  insert into public.pro_access (user_id, source, starts_at) values (u, 'gift', now() - interval '1 day');
+  perform pg_temp.act_as(u);
+  v_failed := false;
+  begin perform public.my_set_goal_date(a, v_day - 60, pg_temp.goals(20, 20, 10));
+  exception when others then v_failed := sqlerrm like 'The date must be%'; end;
+  assert v_failed, 'today was accepted as a date';
+
+  assert public.my_set_goal_date(a, v_day, pg_temp.goals(20, 20, 10)), 'a Pro member sets a date';
+  assert (select target_date = v_day and not pace_due and review_goal = 20 from public.my_get_goal_day(a)), 'the date and goals are saved, and today is planned';
+
+  -- The daily update runs once a day, and only for the date it was worked out for.
+  assert not public.my_set_goal_date(a, v_day, pg_temp.goals(30, 30, 15), v_day), 'today is planned already';
+  execute 'reset role';
+  update public.collection_goals set planned_on = planned_on - 1 where user_id = u;
+  perform pg_temp.act_as(u);
+  assert (select pace_due from public.my_get_goal_day(a)), 'a new day is due';
+  assert not public.my_set_goal_date(a, v_day - 1, pg_temp.goals(30, 30, 15), v_day - 1), 'the date changed since';
+  assert public.my_set_goal_date(a, v_day, null, v_day), 'the update can keep the goals';
+  assert (select review_goal = 20 and not pace_due from public.my_get_goal_day(a)), 'goals kept, today planned';
+
+  -- Copying goals to every collection leaves a dated one alone.
+  perform public.my_save_collection_goals(b, pg_temp.goals(5, 5, 5), true, null);
+  assert (select review_goal = 20 and target_date = v_day from public.my_get_goal_day(a)), 'the dated collection keeps its goals';
+
+  -- Without Pro the date is hidden and the goals stay ordinary ones.
+  execute 'reset role';
+  update public.pro_access set ends_at = now() where user_id = u;
+  perform pg_temp.act_as(u);
+  assert (select target_date is null and not pace_due and review_goal = 20 from public.my_get_goal_day(a)), 'losing Pro hides the date and keeps the goals';
+  perform public.my_save_collection_goals(b, pg_temp.goals(5, 5, 5), true, null);
+  assert (select review_goal = 5 from public.my_get_goal_day(a)), 'a hidden date does not hold goals back';
+
+  -- Goals set by hand, or removing the date, end it.
+  execute 'reset role';
+  update public.pro_access set ends_at = null where user_id = u;
+  perform pg_temp.act_as(u);
+  assert (select target_date is null from public.my_get_goal_day(a)), 'a copied-over date does not come back with Pro';
+  perform public.my_set_goal_date(a, v_day, pg_temp.goals(20, 20, 10));
+  perform public.my_save_collection_goals(a, pg_temp.goals(10, 20, 10), false, null);
+  assert (select target_date is null and read_goal = 10 from public.my_get_goal_day(a)), 'goals set by hand end the date';
+  perform public.my_set_goal_date(a, v_day, pg_temp.goals(20, 20, 10));
+  perform public.my_set_goal_date(a, null);
+  assert (select target_date is null and review_goal = 20 from public.my_get_goal_day(a)), 'removing the date keeps the goals';
+  execute 'reset role';
 end;
 $$;
 

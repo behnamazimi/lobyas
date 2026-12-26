@@ -30,6 +30,8 @@ function day(review: number, celebrated: GoalDay["celebrated"] = []): GoalDay {
     goals: { read: null, review: 3, quiz: 5 },
     counts: { read: 0, review, quiz: 0 },
     celebrated,
+    targetDate: null,
+    paceDue: false,
   };
 }
 
@@ -283,6 +285,8 @@ describe("goal store", () => {
             goals: null,
             counts: { read: 4, review: 0, quiz: 0 },
             celebrated: [],
+            targetDate: null,
+            paceDue: false,
           },
         },
       });

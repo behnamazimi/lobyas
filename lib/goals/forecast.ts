@@ -11,6 +11,7 @@ import {
   HARD,
   type ForecastRates,
   type MasteryForecast,
+  paceForDate,
 } from "@/lib/trace";
 import { fetchActiveTraceCandidates } from "@/lib/trace-queue/pool-stats";
 import type { DailyGoals } from "./levels";
@@ -42,10 +43,9 @@ export async function loadGoalForecast(
   collectionId: string,
   goals: DailyGoals,
 ): Promise<GoalForecast> {
-  const [{ collectionRows, reviewCollectionIds }, candidates, rates] = await Promise.all([
+  const [{ collectionRows, reviewCollectionIds }, { candidates, rates }] = await Promise.all([
     resolveReviewCollectionIds(client, userId),
-    fetchActiveTraceCandidates(client, userId),
-    loadForecastRates(client),
+    loadForecastInputs(client, userId, collectionId),
   ]);
 
   const active = collectionRows.filter(
@@ -54,7 +54,7 @@ export async function loadGoalForecast(
   if (active.length === 0) return { kind: "noCollections" };
 
   const result = forecastMastery(
-    candidates.filter((candidate) => candidate.collectionId === collectionId),
+    candidates,
     { read: goals.read ?? 0, review: goals.review ?? 0, quiz: goals.quiz ?? 0 },
     rates,
     new Date(),
@@ -81,6 +81,25 @@ export async function loadGoalForecast(
         : [];
     }),
   };
+}
+
+/** The lightest pace that has the collection mastered in `days`. */
+export async function loadPaceForDate(
+  client: Client,
+  userId: string,
+  collectionId: string,
+  days: number,
+) {
+  const { candidates, rates } = await loadForecastInputs(client, userId, collectionId);
+  return paceForDate(candidates, days, rates, new Date());
+}
+
+async function loadForecastInputs(client: Client, userId: string, collectionId: string) {
+  const [candidates, rates] = await Promise.all([
+    fetchActiveTraceCandidates(client, userId),
+    loadForecastRates(client),
+  ]);
+  return { candidates: candidates.filter((c) => c.collectionId === collectionId), rates };
 }
 
 async function loadForecastRates(client: Client): Promise<ForecastRates> {

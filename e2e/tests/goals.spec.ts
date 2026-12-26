@@ -2,7 +2,12 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../fixtures";
 import { sql } from "../support/db";
 import { gotoReady } from "../support/navigation";
-import { setCollectionGoals, storedGoals } from "../support/goals";
+import {
+  givePro,
+  setCollectionGoals,
+  setGoalDatePlannedYesterday,
+  storedGoals,
+} from "../support/goals";
 import { seedCollection } from "../support/seed";
 
 async function gradeGood(page: Page, times: number) {
@@ -201,6 +206,57 @@ test.describe("Goals per collection", () => {
         review: 1,
         quiz: null,
       });
+  });
+});
+
+test.describe("Be ready by a date", () => {
+  const dayFromNow = (days: number) =>
+    new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  test("a Pro member picks a date and gets the goals for it", async ({ page, user }) => {
+    await givePro(user.id);
+    const { collectionId } = await seedCollection(user);
+    await gotoReady(page, "/app/goals");
+
+    // Tomorrow can't be made, so a realistic day is offered instead.
+    await page.getByLabel("Ready by").fill(dayFromNow(2));
+    await page.getByRole("button", { name: "See the pace" }).click();
+    await expect(page.getByText(/That's too soon for this collection/)).toBeVisible();
+
+    await page.getByLabel("Ready by").fill(dayFromNow(200));
+    await page.getByRole("button", { name: "See the pace" }).click();
+    await expect(page.getByText(/^Each day: 10 to read/)).toBeVisible();
+    expect(await storedGoals(user.id, collectionId)).toBeNull();
+    await page.getByRole("button", { name: "Use this pace" }).click();
+    await expect
+      .poll(() => storedGoals(user.id, collectionId))
+      .toEqual({ read: 10, review: 10, quiz: 5 });
+    await expect(page.getByRole("button", { name: "Change date" })).toBeVisible();
+
+    // Goals set by hand end it.
+    await page.getByRole("button", { name: "More terms to read a day" }).click();
+    await expect(page.getByText(/turns off your date/)).toBeVisible();
+    await page.getByRole("button", { name: "Save goals" }).click();
+    await expect(page.getByLabel("Ready by")).toBeVisible();
+  });
+
+  test("the goals are worked out again on the first load of a day", async ({ page, user }) => {
+    await givePro(user.id);
+    const { collectionId } = await seedCollection(user);
+    await setCollectionGoals(user.id, collectionId, { read: 80, review: 80, quiz: 40 });
+    await setGoalDatePlannedYesterday(user.id, collectionId, 200);
+    await gotoReady(page, "/app/goals");
+    await expect
+      .poll(() => storedGoals(user.id, collectionId))
+      .toEqual({ read: 10, review: 10, quiz: 5 });
+    await expect(page.getByText("0 of 5 today")).toBeVisible();
+  });
+
+  test("a Free member doesn't see it", async ({ page, user }) => {
+    await seedCollection(user);
+    await gotoReady(page, "/app/goals");
+    await expect(page.getByRole("heading", { name: "Goals", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Be ready by a date" })).toHaveCount(0);
   });
 });
 
