@@ -51,10 +51,9 @@ describe("getMyCreditState", () => {
   it("takes the prices from the price rows", async () => {
     expect(await getMyCreditState(client(seeded))).toEqual({
       enabled: true,
-      total: 100,
       remaining: 40,
       costs: testCosts,
-      topUp: { available: true, amount: 30 },
+      topUp: { available: true },
     });
   });
 
@@ -63,7 +62,6 @@ describe("getMyCreditState", () => {
     expect((await getMyCreditState(client(seeded, taken)))?.topUp).toEqual({
       available: false,
       reason: "already-today",
-      amount: 30,
     });
     const unknown = { available: false, amount: 0, reason: "off" };
     expect((await getMyCreditState(client(seeded, unknown)))?.topUp).toMatchObject({

@@ -39,9 +39,8 @@ describe("storyCreditUse", () => {
     kind: "credits",
     providerLabel: "Google",
     remaining,
-    total: 130,
     costs,
-    topUp: { available: false, reason: "balance", amount: 30 },
+    topUp: { available: false, reason: "balance" },
   });
 
   it("prices a story by the terms it will use", () => {

@@ -99,12 +99,13 @@ $$;
 do $$
 declare
   u uuid := pg_temp.make_user('pro2@example.test');
+  v_month_start timestamptz := date_trunc('month', now() at time zone 'utc') at time zone 'utc';
   v_month_end timestamptz := (date_trunc('month', now() at time zone 'utc') + interval '1 month') at time zone 'utc';
   r record;
 begin
   insert into public.pro_access (user_id, source, starts_at, ends_at)
-  values (u, 'gift', now() - interval '2 days', now() - interval '1 day');
-  assert pg_temp.remaining(u) = 70, 'an ended gift adds nothing';
+  values (u, 'gift', v_month_start - interval '2 days', v_month_start);
+  assert pg_temp.remaining(u) = 70, 'a gift that ended last month adds nothing';
 
   insert into public.pro_access (user_id, source, starts_at, ends_at)
   values (u, 'gift', now() - interval '1 hour', v_month_end);
@@ -121,6 +122,27 @@ begin
   perform pg_temp.act_as(u);
   assert (select ends_at from public.my_plan()) = v_month_end + interval '40 days', 'the later end wins';
   execute 'reset role';
+end;
+$$;
+
+-- Pro that ends before any AI was used still leaves the month's credits.
+do $$
+declare
+  v_admin uuid := pg_temp.make_user('pro-admin4@example.test', true);
+  u uuid := pg_temp.make_user('pro6@example.test');
+begin
+  perform pg_temp.act_as(v_admin);
+  perform public.admin_give_pro(u, null);
+  perform public.admin_end_pro(u);
+  execute 'reset role';
+  assert pg_temp.remaining(u) = 670, 'ending Pro keeps unused credits, got ' || pg_temp.remaining(u);
+
+  -- A reset afterwards keeps them too, and Pro given again doesn't double them.
+  perform pg_temp.act_as(v_admin);
+  perform public.admin_reset_ai_credits(u, null);
+  perform public.admin_give_pro(u, null);
+  execute 'reset role';
+  assert pg_temp.remaining(u) = 670, 'one allowance after a reset, got ' || pg_temp.remaining(u);
 end;
 $$;
 

@@ -7,8 +7,8 @@ export type CreditCosts = Record<BillableFeatureId, CreditPrice>;
 
 /** Whether the free top-up would work for this person right now. */
 export type TopUpState =
-  | { available: true; amount: number }
-  | { available: false; reason: "balance" | "already-today" | "off"; amount: number };
+  | { available: true }
+  | { available: false; reason: "balance" | "already-today" | "off" };
 
 /** What a person's credits do next. Dates are ISO strings, in UTC terms. */
 export type CreditSchedule = {
@@ -19,7 +19,6 @@ export type CreditSchedule = {
 
 export type CreditState = {
   enabled: boolean;
-  total: number;
   remaining: number;
   costs: CreditCosts;
   topUp: TopUpState;

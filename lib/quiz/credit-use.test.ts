@@ -7,9 +7,8 @@ const credits = (remaining: number): AiAccessView => ({
   kind: "credits",
   providerLabel: "Google",
   remaining,
-  total: 130,
   costs,
-  topUp: { available: false, reason: "balance", amount: 30 },
+  topUp: { available: false, reason: "balance" },
 });
 
 describe("quizCreditUse", () => {

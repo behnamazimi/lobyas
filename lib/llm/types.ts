@@ -13,7 +13,6 @@ export type AiAccessView =
       kind: "credits";
       providerLabel: string;
       remaining: number;
-      total: number;
       costs: CreditCosts;
       topUp: TopUpState;
     }

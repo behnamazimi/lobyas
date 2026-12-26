@@ -7,9 +7,8 @@ const credits = (remaining: number): AiAccessView => ({
   kind: "credits",
   providerLabel: "Google",
   remaining,
-  total: 70,
   costs: testCosts,
-  topUp: { available: false, reason: "balance", amount: 30 },
+  topUp: { available: false, reason: "balance" },
 });
 
 const story = { title: "Title", segments: [{ text: "x".repeat(500) }] };
@@ -20,7 +19,7 @@ describe("narrationPrice", () => {
     expect(narrationPrice(credits(30), story)).toEqual({
       cost: 4,
       remaining: 30,
-      topUp: { available: false, reason: "balance", amount: 30 },
+      topUp: { available: false, reason: "balance" },
     });
   });
 

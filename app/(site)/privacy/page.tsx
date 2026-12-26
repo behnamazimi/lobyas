@@ -16,7 +16,7 @@ export default function PrivacyPageRoute() {
     <LegalPage
       title="Privacy Policy"
       description="What Lobyas keeps about you, why, and who else touches it."
-      updated="4 October 2026"
+      updated="26 December 2026"
     >
       <Privacy components={legalProse} />
     </LegalPage>
