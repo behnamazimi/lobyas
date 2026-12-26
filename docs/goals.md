@@ -124,6 +124,28 @@ off a collection that would have finished. A forecast for 4,000 terms takes
 under a second in most cases, and the page asks for one 400 ms after the last
 change.
 
+## Being ready by a date
+
+A member with Pro can pick the day a collection should be mastered by, and gets the daily
+goals that take them there. It makes no AI calls.
+
+- **Finding the pace.** `paceForDate` (`lib/trace/pace-for-date.ts`) tries paces with
+  `forecastMastery` and returns the lightest one whose later end makes the date. Paces go up
+  in steps of Read 10, Review 10 and Quiz 5, to at most 80, 80 and 40. If that isn't enough,
+  it returns the earliest realistic day instead. A search runs at most four forecasts.
+- **Saving.** `collection_goals.target_date` holds the date and `planned_on` the local day
+  the goals were last worked out. Only `my_set_goal_date` writes them. It refuses members
+  without Pro and days that aren't within the next year.
+- **The daily update.** `my_get_goal_day` says when the pace is due. `GoalTracker` then posts
+  to `/api/goals/pace` on the first page load of the day and loads the new goals. The Goals
+  page takes them over unless it has unsaved changes. Only the current collection is updated,
+  and a tab left open overnight keeps its goals until it reloads.
+- **Falling behind.** If the date can't be made any more, the goals stay as they are and the
+  card suggests a later date.
+- **What ends it.** Saving goals by hand or removing the date clears it. "Use these goals in
+  every collection" skips other collections with a date. Once the day comes, or Pro ends,
+  `my_get_goal_day` leaves the date out and the goals carry on as ordinary ones.
+
 ## Next steps
 
 - Read [TRACE](./trace.md) for the ranking and mastery rules the forecast

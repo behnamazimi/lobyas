@@ -71,12 +71,14 @@ export type MasteryForecast =
     };
 
 /** Mastered needs Review and Quiz both (Read alone tops out far below the
- *  known line), so a plan without one of them never gets a date. */
+ *  known line), so a plan without one of them never gets a date. A shorter
+ *  `horizonDays` saves work when a later finish doesn't matter. */
 export function forecastMastery(
   candidates: TraceCandidate[],
   budget: ForecastBudget,
   rates: ForecastRates,
   now: Date,
+  horizonDays = FORECAST_HORIZON_DAYS,
 ): MasteryForecast {
   if (budget.read <= 0 && budget.review <= 0 && budget.quiz <= 0) return { kind: "noGoals" };
   const missing = (["review", "quiz"] as const).filter((tier) => budget[tier] <= 0);
@@ -84,7 +86,7 @@ export function forecastMastery(
 
   const pool = candidates.filter((c) => !c.markedKnownAt);
   const runs = Array.from({ length: FORECAST_RUNS }, (_, run) =>
-    simulate(pool, budget, rates, now, run + 1),
+    simulate(pool, budget, rates, now, run + 1, horizonDays),
   );
 
   const collectionIds = [...new Set(pool.map((c) => c.collectionId))];
@@ -118,6 +120,7 @@ function simulate(
   rates: ForecastRates,
   now: Date,
   seed: number,
+  horizonDays: number,
 ): RunResult {
   const random = seededRandom(seed);
   const terms = pool.map((c) => ({ ...c }));
@@ -146,8 +149,8 @@ function simulate(
     if (left === 0) doneOnDay.set(term.collectionId, day);
   };
 
-  for (let day = 1; day <= FORECAST_HORIZON_DAYS; day++) {
-    if (shouldStop(remaining, masteredByDay, budget, day, lastMasteredDay)) break;
+  for (let day = 1; day <= horizonDays; day++) {
+    if (shouldStop(remaining, masteredByDay, budget, day, lastMasteredDay, horizonDays)) break;
     masteredByDay.push(new Map(remaining));
     const at = new Date(now.getTime() + day * DAY_MS);
     studyOneDay(terms, budget, rates, random, at, (term) => markMastered(term, at, day));
@@ -199,9 +202,10 @@ function shouldStop(
   budget: ForecastBudget,
   day: number,
   lastMasteredDay: number,
+  horizonDays: number,
 ): boolean {
   // Each term left needs at least one more good review or quiz answer.
-  const testsLeft = (budget.review + budget.quiz) * (FORECAST_HORIZON_DAYS - day + 1);
+  const testsLeft = (budget.review + budget.quiz) * (horizonDays - day + 1);
   const reachable = [...remaining.values()].some((left) => left > 0 && left <= testsLeft);
   if (!reachable || day - lastMasteredDay > STALL_DAYS) return true;
   return day > PACE_CHECK_FROM_DAY && tooSlowForHorizon(remaining, masteredByDay, day);

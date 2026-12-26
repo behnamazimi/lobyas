@@ -36,3 +36,15 @@ export function localDateKey(d: Date, timeZone: string): string {
     day: "2-digit",
   }).format(d);
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Whole days from one "YYYY-MM-DD" to another. NaN when either isn't a day. */
+export function daysBetweenKeys(from: string, to: string): number {
+  return Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+}
+
+/** The "YYYY-MM-DD" that is `days` after another. */
+export function addDaysToKey(key: string, days: number): string {
+  return new Date(Date.parse(key) + days * DAY_MS).toISOString().slice(0, 10);
+}

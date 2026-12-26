@@ -1,7 +1,7 @@
 "use client";
 
 import { CollectionRow } from "@/components/app/shell/collection-row";
-import { useRef, useState, useTransition } from "react";
+import { useEffectEvent, useRef, useState, useTransition } from "react";
 import {
   forecastGoalsAction,
   saveGoalsAction,
@@ -20,7 +20,15 @@ import {
 } from "@/lib/goals/levels";
 import type { GoalDay, GoalSettings } from "@/lib/goals/settings";
 import { useLiveGoalCounts } from "./use-goal-count";
-import { forgetOtherGoalCollections, setLiveCelebrate, setLiveGoals } from "./goal-store";
+import {
+  forgetOtherGoalCollections,
+  getGoalsSnapshot,
+  setLiveCelebrate,
+  setLiveGoals,
+  subscribeGoals,
+} from "./goal-store";
+import { GoalDateCard } from "./goal-date-card";
+import { daysBetweenKeys } from "@/lib/trace/local-day";
 import { ForecastPanel } from "./goal-forecast-panel";
 import { TierCard } from "./goal-tier-card";
 import { RemindersCard } from "./reminders-card";
@@ -33,14 +41,17 @@ export function GoalsPage({
   collection,
   settings,
   day,
+  isPro,
 }: {
   collection: { id: string; name: string };
   settings: GoalSettings;
   day: GoalDay;
+  isPro: boolean;
 }) {
   const { toast } = useToast();
   const [saved, setSaved] = useState(day.goals);
   const [draft, setDraft] = useState<DailyGoals>(day.goals ?? DEFAULT_GOALS);
+  const [targetDate, setTargetDate] = useState(day.targetDate);
   const [applyToAll, setApplyToAll] = useState(false);
   const [celebrate, setCelebrate] = useState(settings.celebrate);
   const [forecast, setForecast] = useState<GoalForecast | null>(null);
@@ -64,9 +75,39 @@ export function GoalsPage({
     if (result.forecast) setForecast(result.forecast);
   }
 
+  function showSaved(goals: DailyGoals, date: string | null) {
+    if (timer.current) clearTimeout(timer.current);
+    setSaved(goals);
+    setDraft(goals);
+    setTargetDate(date);
+    void loadForecast(goals);
+  }
+
+  // Today's goals for a date can arrive after the page did. Unsaved changes win.
+  const adoptUpdatedPace = useEffectEvent(() => {
+    const live = getGoalsSnapshot()?.collections[collection.id]?.day;
+    if (!live?.goals || !live.targetDate || live.targetDate !== targetDate || dirty) return;
+    const { goals } = live;
+    if (GOAL_TIERS.some((tier) => goals[tier] !== saved?.[tier])) {
+      showSaved(goals, live.targetDate);
+    }
+  });
+
   useMountEffect(() => {
     void loadForecast(draft);
+    return subscribeGoals(() => adoptUpdatedPace());
   });
+
+  function changeDate(next: GoalDay | null) {
+    if (next?.goals) showSaved(next.goals, next.targetDate);
+    else setTargetDate(null);
+    setLiveGoals({
+      collectionId: collection.id,
+      name: collection.name,
+      day: next ?? { ...day, goals: saved, targetDate: null, paceDue: false },
+    });
+    toast(next ? "Goals set for your date" : "Date removed. Your goals stay as they are.");
+  }
 
   function change(tier: GoalTier, goal: number | null) {
     const next = { ...draft, [tier]: goal };
@@ -89,10 +130,11 @@ export function GoalsPage({
         return;
       }
       setSaved(draft);
+      setTargetDate(null);
       setLiveGoals({
         collectionId: collection.id,
         name: collection.name,
-        day: result.day ?? { ...day, goals: draft },
+        day: result.day ?? { ...day, goals: draft, targetDate: null, paceDue: false },
       });
       if (applyToAll) {
         forgetOtherGoalCollections(collection.id);
@@ -122,6 +164,16 @@ export function GoalsPage({
       <h2 className="m-0 px-1 font-heading text-xl font-extrabold [overflow-wrap:anywhere] max-lg:hidden">
         Goals for {collection.name}
       </h2>
+
+      {isPro && day.date ? (
+        <GoalDateCard
+          collectionId={collection.id}
+          today={day.date}
+          targetDate={targetDate}
+          isBehind={!dirty && !isForecasting && missesDate(forecast, day.date, targetDate)}
+          onChange={changeDate}
+        />
+      ) : null}
 
       {GOAL_TIERS.map((tier) => (
         <TierCard
@@ -153,6 +205,11 @@ export function GoalsPage({
 
       <RemindersCard initial={settings.reminders} />
 
+      {targetDate && canSave ? (
+        <p className="m-0 px-1 text-sm font-semibold text-muted">
+          Saving goals you set yourself turns off your date.
+        </p>
+      ) : null}
       <PinnedAction
         className={
           canSave
@@ -165,5 +222,13 @@ export function GoalsPage({
         </Pill>
       </PinnedAction>
     </div>
+  );
+}
+
+/** The forecast for the current goals ends after the date they are meant for. */
+function missesDate(forecast: GoalForecast | null, today: string, targetDate: string | null) {
+  if (!targetDate || forecast?.kind !== "forecast") return false;
+  return forecast.collections.some(
+    ({ highDays }) => highDays === null || highDays > daysBetweenKeys(today, targetDate),
   );
 }

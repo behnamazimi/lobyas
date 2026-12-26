@@ -5,6 +5,7 @@ import { requireAuthenticatedClient } from "@/lib/auth/require-session";
 import { parseCurrentCollectionId } from "@/lib/collections/current";
 import { loadGoalCollection } from "@/lib/goals/current";
 import { loadGoalForecast, type GoalForecast } from "@/lib/goals/forecast";
+import { isPlannableDate, planForDate, type GoalDatePlan } from "@/lib/goals/date-plan";
 import { GOAL_TIERS, parseDailyGoals, type DailyGoals, type GoalTier } from "@/lib/goals/levels";
 import {
   applyRemindersChange,
@@ -19,9 +20,11 @@ import {
   loadReminders,
   saveCollectionGoals,
   saveGoalCelebrate,
+  saveGoalDate,
   saveReminders,
   type GoalDay,
 } from "@/lib/goals/settings";
+import { getMyPlan } from "@/lib/plan/plan";
 
 export async function getGoalsPageData() {
   const auth = await requireAuthenticatedClient();
@@ -33,8 +36,75 @@ export async function getGoalsPageData() {
   ]);
   if (!collection) return { collection: null, settings };
 
-  const day = await loadGoalDay(auth.supabase, collection.id);
-  return { collection, settings, day };
+  const [day, isPro] = await Promise.all([
+    loadGoalDay(auth.supabase, collection.id),
+    getMyPlan(auth.supabase)
+      .then((plan) => plan.isPro)
+      .catch((error: unknown) => {
+        // Goals work without a plan; only the date card is left out.
+        console.error("Couldn't read the plan for the Goals page:", error);
+        return false;
+      }),
+  ]);
+  return { collection, settings, day, isPro };
+}
+
+/** Works out what a date takes, and with `save` starts on it. The server always works
+ *  the goals out itself, so what is saved is what the date needs now. */
+export async function planGoalDateAction(input: {
+  collectionId: string;
+  date: string;
+  save: boolean;
+}): Promise<{ error?: string; plan?: GoalDatePlan; day?: GoalDay }> {
+  const collectionId = parseCurrentCollectionId(input.collectionId);
+  if (!collectionId) return { error: "That collection doesn't look right." };
+  const auth = await requireAuthenticatedClient();
+  if ("error" in auth) return { error: auth.error };
+
+  try {
+    const [plan, day] = await Promise.all([
+      getMyPlan(auth.supabase),
+      loadGoalDay(auth.supabase, collectionId),
+    ]);
+    if (!plan.isPro) return { error: "Picking a date is part of Pro." };
+    if (!day.date || !isPlannableDate(input.date, day.date)) {
+      return { error: "Pick a day after today, within a year." };
+    }
+
+    const datePlan = await planForDate(auth.supabase, auth.user.id, collectionId, {
+      date: input.date,
+      today: day.date,
+    });
+    if (input.save !== true || datePlan.kind !== "pace") return { plan: datePlan };
+
+    await saveGoalDate(auth.supabase, {
+      collectionId,
+      date: input.date,
+      goals: datePlan.goals,
+    });
+    revalidatePath("/app/goals");
+    return { plan: datePlan, day: await loadGoalDay(auth.supabase, collectionId) };
+  } catch (error) {
+    console.error("Planning a goal date failed:", error);
+    return { error: "Couldn't work out a pace. Try again." };
+  }
+}
+
+/** Drops the date and keeps the goals as they are. */
+export async function removeGoalDateAction(collectionId: string): Promise<{ error?: string }> {
+  if (!parseCurrentCollectionId(collectionId)) {
+    return { error: "That collection doesn't look right." };
+  }
+  const auth = await requireAuthenticatedClient();
+  if ("error" in auth) return { error: auth.error };
+
+  try {
+    await saveGoalDate(auth.supabase, { collectionId, date: null, goals: null });
+  } catch {
+    return { error: "Couldn't remove the date. Try again." };
+  }
+  revalidatePath("/app/goals");
+  return {};
 }
 
 export async function forecastGoalsAction(

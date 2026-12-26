@@ -18,6 +18,24 @@ export async function setCollectionGoals(
   );
 }
 
+export async function givePro(userId: string) {
+  await sql("insert into public.pro_access (user_id, source) values ($1, 'gift')", [userId]);
+}
+
+/** Puts a date on a collection's goals that was last planned yesterday. */
+export async function setGoalDatePlannedYesterday(
+  userId: string,
+  collectionId: string,
+  daysAhead: number,
+) {
+  await sql(
+    `update public.collection_goals
+     set target_date = current_date + $3::integer, planned_on = current_date - 1
+     where user_id = $1 and collection_id = $2`,
+    [userId, collectionId, daysAhead],
+  );
+}
+
 export async function storedGoals(userId: string, collectionId: string) {
   const [row] = await sql<{ read: number | null; review: number | null; quiz: number | null }>(
     `select read_goal as read, review_goal as review, quiz_goal as quiz

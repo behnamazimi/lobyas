@@ -1,143 +1,169 @@
-# Moving from credits to Free and Pro
+# Free and Pro
 
-Status: steps 1 to 3 of the [order of work](#order-of-work) are built. Written December 26, 2026.
+Members are on **Free** or **Pro**. Studying is free. Pro is for people who need to know
+their terms by a certain date, and it includes more AI.
 
-People stop seeing credits. They are on **Free** or **Pro**, and Pro includes much
-more AI. Credits stay as the hidden meter, because AI calls cost real money and
-the ledger already handles charging, refunds, expiry and two requests at once.
+This page covers what works today, what Pro will offer when it goes on sale, and the
+work left before then. How AI is metered is in [ai-credits.md](ai-credits.md).
 
-Payment comes later. Pro works without it: at first people get Pro as a gift from an
-admin. A free trial and paid Pro follow once there is a payment provider, which isn't
-chosen yet.
+## What works today
+
+- **Pro is a gift from an admin.** There is no trial and nothing is sold yet.
+- **Pro adds more AI and one feature.** Free gets 40 credits a month and Pro gets 640. Pro
+  members can also pick a date to have a collection mastered by, and their daily goals adjust
+  to it.
+- **`/pricing` shows the planned price**, and members can ask to hear when Pro is ready.
+- **Members never see credits.** `lib/plan/ai-allowance.ts` turns the balance into words,
+  such as "about 4 short stories or 20 quiz questions".
+- **Sign-up is by invitation**, and a free daily top-up is open to anyone who runs low.
+
+| Part                                      | Where                                                                  |
+| ----------------------------------------- | ---------------------------------------------------------------------- |
+| Who has Pro, from when until when         | `pro_access`, read by members through `my_plan()` (`lib/plan/plan.ts`) |
+| Giving and ending Pro                     | `/admin/people/[id]`                                                   |
+| Monthly amounts and prices in credits     | `/admin/ai/credits`                                                    |
+| A member's plan and what is left          | Settings, **Your plan** (`components/settings/plan-panel.tsx`)         |
+| Be ready by a date                        | `/app/goals`; see [goals.md](goals.md#being-ready-by-a-date)           |
+| Public comparison and the interest button | `/pricing` (`components/pricing/`)                                     |
+
+**Having Pro and paying for Pro are separate.** The app only asks "does this person have
+Pro now?", and they do while any `pro_access` row is current. Gifts, trials and payments
+each write a row. Rows can overlap, so a gifted member who later pays needs no special case.
+
+Pro credits follow the UTC calendar month. Someone who gets Pro mid-month gets the full
+amount at once, and keeps it until the month ends even if Pro stops first.
 
 ## Decisions
 
-Made by the owner on December 26, 2026.
+| Question                     | Decision                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| Why pay                      | Be ready by a date, plus more AI. Nothing that is free today moves to Pro          |
+| Free AI                      | 40 credits a month. The daily top-up ends at launch                                |
+| Pro AI                       | 300 credits a month in total, set before anything is sold                          |
+| Price                        | €6.99 a month or €49.99 a year as the working price, until real costs are measured |
+| Trial                        | 14 days, no card, offered when someone runs out of AI                              |
+| Current members              | 2 months of Pro as a gift from launch, then a lower founder price they keep        |
+| Before building payments     | Show the planned price and measure interest                                        |
+| Who can buy                  | Anyone. Invitations end at launch                                                  |
+| Who handles VAT and invoices | The provider, as merchant of record                                                |
+| Pro member runs out of AI    | Waits until next month. No packs                                                   |
+| iPhone app                   | Not public yet. Sell on the web first, add in-app purchase later                   |
 
-| Question                     | Decision                                                                                |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| Why pay                      | More AI, plus new non-AI features. Nothing people have today moves to Pro               |
-| Free AI                      | 40 credits a month for everyone, about 8 short stories. The daily top-up ends at launch |
-| Who can buy                  | Anyone. Invite-only is temporary and ends at launch                                     |
-| iPhone app                   | Not public yet. Sell on the web first, add in-app purchase later                        |
-| Who handles VAT and invoices | The provider, as merchant of record. Which provider is still open                       |
-| Pro member runs out of AI    | Waits until next month. No packs                                                        |
-| Current members              | A free Pro gift with an end date when Pro goes on sale                                  |
-| Price                        | €6.99 a month or €49.99 a year as the working price, until real costs are measured      |
-
-Still open: the provider, the first new Pro feature, and how long the gift lasts (6
-months suggested).
+Still open: the provider and the founder price.
 
 ## The offer
 
-|                                          | Free                          | Pro                                                     |
-| ---------------------------------------- | ----------------------------- | ------------------------------------------------------- |
-| Read, Review, simple quizzes, term audio | Unlimited                     | Unlimited                                               |
-| AI quizzes, Stories, story audio         | 40 a month (hidden)           | 640 a month (hidden)                                    |
-| What that buys                           | About 8 short stories a month | About 70 stories with audio, or 64 ten-question quizzes |
-| Price                                    | Free                          | €6.99 a month or €49.99 a year, VAT included            |
+|                                          | Free                          | Pro                                                           |
+| ---------------------------------------- | ----------------------------- | ------------------------------------------------------------- |
+| Read, Review, simple quizzes, term audio | Unlimited                     | Unlimited                                                     |
+| Daily goals and the mastery forecast     | Yes                           | Yes                                                           |
+| Be ready by a date                       | No                            | Yes                                                           |
+| AI quizzes, Stories, story audio         | About 8 short stories a month | About 33 short stories with audio, or 30 ten-question quizzes |
+| Price                                    | Free                          | €6.99 a month or €49.99 a year, VAT included                  |
 
-Never call Pro "unlimited". The pricing page says what it includes.
+Never call Pro "unlimited". Lead with the date, then the AI.
 
-The numbers, using the cost per credit in [credits-foundation.md](credits-foundation.md)
-(an estimate) at the Gemini rate that starts January 1, 2027:
+### Why 300 credits
 
-| Per month                                      | Monthly plan | Yearly plan |
-| ---------------------------------------------- | ------------ | ----------- |
-| Left after 21% VAT and a 5% + 50¢ fee          | about €4.98  | about €3.20 |
-| Cost if all 640 are used, expected ($0.0030)   | $1.92        | $1.92       |
-| Cost if all 640 are used, worst case ($0.0056) | $3.58        | $3.58       |
+It is enough for about one story or quiz a day. The amount can go up later, but lowering
+it breaks a promise to people who already paid.
 
-The fee is Paddle's, as an example. Redo this table for the provider you choose.
-The yearly plan roughly breaks even in the worst case. A Free member who uses all 40 costs
-about $0.12 a month, $0.22 at worst. **Check the real cost per
-credit first** with the last query in "Checking that it works" in
-[ai-credits.md](ai-credits.md). `ai_credit_costs` now has measured data.
-If it is above $0.004 at the January rate, lower 640 before launch.
+These numbers use the estimated cost per credit at the Gemini rate that starts January 1,
+2027: $0.0030 expected, $0.0056 at worst. The fee is Paddle's 5% + 50¢, as an example.
 
-## How it works
+| Per month                             | Monthly plan | Yearly plan |
+| ------------------------------------- | ------------ | ----------- |
+| Left after 21% VAT and the fee        | about €4.98  | about €3.20 |
+| AI cost if all 300 are used, expected | $0.90        | $0.90       |
+| AI cost if all 300 are used, at worst | $1.68        | $1.68       |
 
-**Having Pro and paying for Pro are separate.** One table, `pro_access`, says who has
-Pro, from when until when, and why. Everything in the app asks only "does this person
-have Pro now?". Gifts, trials and payments each just write a row.
+One month of Pro usually touches two calendar months, so it can grant 300 twice. That
+costs $3.36 at worst, which one monthly payment still covers. A Free member who uses all
+40 costs about $0.12 a month, or $0.22 at worst.
 
-| Source         | Who writes the row                      | Ends                                   | AI allowance                    |
-| -------------- | --------------------------------------- | -------------------------------------- | ------------------------------- |
-| `gift`         | An admin, on the person's page          | On a date the admin picks, or never    | 640 a month                     |
-| `trial`        | The person, with one button and no card | After 14 days                          | 150 once, lapses with the trial |
-| `paid` (later) | The payment provider's webhook          | When the paid period ends, plus 7 days | 640 a month                     |
+Check the real cost per credit with the last query in "Checking that it works" in
+[ai-credits.md](ai-credits.md) before setting the final amount and price. Redo the table
+for the provider you choose.
 
-Rows can overlap: Pro is on while any row is current. So a gifted member who later pays, or
-a cancelled gift during a paid period, needs no special case.
+The amount is a setting at `/admin/ai/credits`, so changing it needs no deploy. A change
+never touches a month that was already granted, and `/pricing` follows the setting.
 
-### Database
+## Pro features
 
-- `pro_access`: `user_id` (cascades), `source`, `starts_at`, `ends_at` (empty means no
-  end), `note`, `created_by`. Only admins read it, because of the notes; members use
-  `my_plan()`. The trial adds its source and a unique index for one per person.
-- `_is_pro(user, at)`: true while any row is current.
-- Allow `pro` and `trial` in the two `source` checks (ledger and
-  `credit_grant_policies`), and add two policies: `pro` (600 on top of Free, monthly, ends at month
-  end) and `trial` (150, once, on request, 14 days).
-- `_ai_credit_due_grants`: skip the `pro` policy unless the person had a row this month
-  that isn't a trial. Checking only for a current row would take back credits they
-  hadn't used yet. No scheduled job is needed. `pro` must be its own source: the
-  unique key is person + source + period, so reusing `monthly` would give nothing to
-  someone who gets Pro mid-month.
-- The trial has its own source for the same reason. If it used `pro`, someone who used
-  up the trial and then paid in the same month would get nothing until the next.
-- `admin_reset_ai_credits`: include `pro`. Also write off old `reset` lots: today
-  resetting someone twice stacks two allowances.
+**Be ready by a date** is the one Pro feature. How it works is in
+[goals.md](goals.md#being-ready-by-a-date).
 
-Pro credits follow the UTC calendar month, like the free refill, so gifts, monthly and
-yearly plans all work the same way. The cost: one month of Pro usually touches two
-calendar months, so it can get 640 twice, once per subscription.
+- It is hidden for Free members until they can buy or try Pro, so nobody meets a dead end.
+  Then show it to them with a "This is part of Pro" notice that links to `/pricing`.
+- `getMyPlan` (`lib/plan/plan.ts`) decides on the server, and the database function that
+  writes the data checks `_is_pro` too. Hiding a card is only for looks, because actions can
+  be called directly.
+- Losing Pro never deletes or locks what someone made.
+- Don't gate Read, Review, simple quizzes or export. The first three are the free promise on
+  the landing page, and the privacy page promises export.
 
-### Free access for chosen people
+## Measuring interest
 
-On `/admin/people/[id]`: **Give Pro**, with an optional end date and a note, and **End
-Pro**, which sets `ends_at` to now. Both go through `runAdminAction` and write an audit
-row. The page shows the source and end date. Copy never says who gave it.
+This comes before choosing a provider, because checkout, webhooks, refunds and in-app
+purchase cost a lot to build.
 
-Current members get their gift from one migration at launch: a `gift` row for every
-account created before sign-up opened, all with the same end date. Email them the date, and
-again before it ends. After it they are on Free, with no automatic charge.
+- **Tell me when it's ready** on `/pricing` saves `user_settings.pro_interest_at`. It is used
+  for one email at launch. Visitors get a login link instead.
+- Ask five to ten active members whether they have a date to study for, and whether they
+  would pay this price. A "yes" to the price matters more than liking the idea.
+- If few people would pay, change the offer before building payments. More AI alone is a
+  weak reason to pay.
 
-### Free trial
+Count the members who asked, leaving out people who already have Pro:
 
-- `my_start_trial()` writes the `trial` row and its credits in one transaction. It
-  refuses anyone who has, or ever had, Pro: a trial, a gift or a payment.
-- No card and no automatic charge, so it needs no payment account. When it ends, the
-  person is back on Free.
-- Keep the button off until there is something to buy. A trial used up earlier is
-  spent, and that person can't try Pro again at launch.
-- Full use costs about $0.45 at the expected rate. With open sign-up, someone can make new
-  accounts for more trials and Free months (about $0.12 each). See
-  [Opening sign-up](#opening-sign-up).
+```sql
+select count(*) from public.user_settings
+where pro_interest_at is not null and not public._is_pro(user_id, now());
+```
 
-### Pro-only features that aren't AI
+## Free trial
 
-- `lib/plan/features.ts` lists the Pro features by name. A feature moves between
-  Free and Pro by changing that list.
-- `hasPro()` on the server decides. Hiding a button is only for looks: pages are cached
-  and actions can be called directly. Where a rule must hold in the database (a limit on
-  the number of collections, say), its function uses the same `_is_pro`.
-- One shared "This is part of Pro" notice. Until people can buy or try Pro, a gated
-  feature is hidden for Free members, so nobody meets a dead end.
-- Losing Pro never deletes or locks what someone made. Over a limit, they keep
-  everything and just can't add more.
-- Only new features go in Pro. Nothing that is free today moves.
-- **Don't gate** Read, Review, simple quizzes or export. The first three are the free
-  promise on the landing page, and the privacy page promises export.
+- **When it is offered:** in the notice people see when they run out of AI
+  (`CreditGateNotice`), in place of the free top-up. By then they have used AI and want
+  more. It isn't offered at sign-up, where it could run out before they need it.
+- **What it gives:** Pro for 14 days, with 150 credits once. They lapse with the trial.
+- **No card and no automatic charge.** When it ends, the person is back on Free.
+- **Who can take it:** anyone under 10 credits, the same limit as the top-up, who has never
+  had Pro as a trial, a gift or a payment.
+- **Not before launch.** A trial used up earlier can't be used again when Pro is on sale.
 
-Nothing is gated at launch until you pick the features. Build the list and `hasPro()`
-with the first one, not before.
+`my_start_trial()` checks these rules and writes the `pro_access` row and the credits in one
+transaction. In the database it needs:
 
-### Payments, with any provider
+- `trial` allowed as a source in `pro_access`, the ledger and `credit_grant_policies`.
+- A unique index, so each person gets one trial.
+- A `trial` policy: 150, once, on request, 14 days.
+- `_had_pro_this_month` to ignore trials, or a trial would also grant the monthly Pro amount.
 
-The provider isn't chosen: Stripe, Mollie, Paddle or another all fit, because the rest
-of the app only reads `pro_access`. The provider's code does four jobs, all in
-`lib/billing/`:
+The trial's credits need their own source because a grant happens once per person, source
+and month. If they used `pro`, someone who finished the trial and then paid would get
+nothing until the next month.
+
+Full use costs about $0.45 at the expected rate. Someone can make new accounts for more
+trials, which the limits in [Opening sign-up](#opening-sign-up) keep small.
+
+## Current members
+
+- One migration at launch writes a `gift` row for every account created before sign-up
+  opened, ending 2 months later. It skips anyone whose gift has no end date.
+- Email them the end date at launch, and again before it ends. There is no automatic charge.
+- Then they can buy Pro at a founder price, and keep that price for as long as they stay
+  subscribed. The provider handles it as a separate price that only these accounts can reach.
+- **Suggested founder price: €39.99 a year.** That leaves about €2.55 a month after VAT and
+  the example fee, against $1.68 of AI at worst.
+
+Two months is long enough to form a habit, and short enough to learn whether the most
+active members will pay.
+
+## Payments
+
+The rest of the app only reads `pro_access`, so any provider fits. Its code does four jobs,
+all in `lib/billing/`:
 
 | Job            | What it does                                                            |
 | -------------- | ----------------------------------------------------------------------- |
@@ -146,19 +172,10 @@ of the app only reads `pro_access`. The provider's code does four jobs, all in
 | Manage         | Opens the provider's page for cancelling, card and invoices, or our own |
 | Cancel         | Stops the billing, for account deletion                                 |
 
-The one function, `set_paid_access(user, provider, external id, ends_at, event time)`,
-is the only way payments touch the app. It and three columns on `pro_access` (provider,
-external id, last event time) are added together with the first provider. Don't write an
-interface or a fake provider before then: nobody can know its right shape yet. In-app
-purchases later call the same function.
-
-True for every provider:
-
-- Add the webhook path to `PUBLIC_PATH_PREFIXES` in `lib/supabase/proxy.ts`, or the
-  proxy sends the provider to the login page.
-- Deleting an account must stop the billing. Both paths (`delete_own_account` and
-  `admin_delete_user`) first cancel at period end, and stop if that fails. The
-  confirmation says the remaining paid time is lost.
+`set_paid_access(user, provider, external id, ends_at, event time)` is the only way payments
+touch the app. Add it with the first provider, together with a `paid` source and three
+columns on `pro_access` (provider, external id, last event time). Don't write an interface
+or a fake provider before then. In-app purchases later call the same function.
 
 | What happens              | What we do                                                                 |
 | ------------------------- | -------------------------------------------------------------------------- |
@@ -170,191 +187,122 @@ True for every provider:
 | Late or repeated webhook  | Ignored unless it is newer than the last event on the row                  |
 | Webhooks stop arriving    | Pro ends 7 days after the last paid period instead of lasting forever      |
 
+- Add the webhook path to `PUBLIC_PATH_PREFIXES` in `lib/supabase/proxy.ts`, or the proxy
+  sends the provider to the login page.
+- Deleting an account must stop the billing. Both paths (`delete_own_account` and
+  `admin_delete_user`) first cancel at period end, and stop if that fails. The confirmation
+  says the remaining paid time is lost.
+
 ### Choosing the provider
 
-The real choice is who the seller is, because that decides how much work is left for you:
+It must be a merchant of record, such as Paddle or Stripe's Managed Payments: they are the
+seller, so they handle VAT in other countries, invoices and most refunds. The fee is higher
+than a plain payment processor's.
 
-|                                   | Merchant of record (Paddle, or Stripe's Managed Payments) | Payment processor (Mollie, standard Stripe) |
-| --------------------------------- | --------------------------------------------------------- | ------------------------------------------- |
-| Who sells to the customer         | They do                                                   | You do                                      |
-| VAT for buyers in other countries | They handle it                                            | You register and file it                    |
-| Invoices and refunds              | Mostly theirs                                             | Yours                                       |
-| EU withdrawal button              | Check that they provide it. Paddle does                   | You build it                                |
-| Fee                               | Higher                                                    | Lower                                       |
-| Extra work in the app             | Least                                                     | Invoices, withdrawal, maybe a cancel page   |
+Check before choosing:
 
-**Decided: a merchant of record.** The right-hand column is there in case that changes.
+- Recurring payments, and a page where customers cancel and change their card.
+- The EU withdrawal button. Paddle provides one.
+- iDEAL, if most buyers are Dutch.
+- A second price for founders.
+- A test mode, and whether they accept you without a registered company.
+- The fee on a €6.99 sale. A fixed 50¢ hurts at that price.
 
-Before choosing, check: recurring payments, a page where customers cancel and change
-their card, iDEAL if most buyers are Dutch, a test mode, whether they accept you without
-a registered company, and the fee on a €6.99 sale. A fixed fee of 50¢ hurts at that price.
+Then check in its test mode:
 
-### What replaces each credit screen
+- Whether webhooks arrive late, twice or out of order, and how retries are signed.
+- What the paid-until date does while a payment is failing.
+- Whether the user id sent at checkout comes back on every renewal.
 
-One rule: people see **what they can still do**, never a number of credits. One helper
-turns the hidden balance into words, "about 4 short stories or 20 quiz questions", and
-every screen uses it. It isn't a percentage, because `ai_credit_balance.total` drops when a
-lot is used up, so a bar would jump back towards full.
+## The pricing page at launch
 
-| Where                                   | Now                                     | Instead                                                                               |
-| --------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------- |
-| Settings, "AI credits" panel            | Balance, bar, refills, free credits     | **Your plan**: Free or Pro, what is left, when more arrives. Link to `/pricing`       |
-| Me, credits strip                       | "42 AI credits", Details                | "Free plan" or "Pro", what is left, Details                                           |
-| Me, "AI credits" sheet                  | Big number, cost of a story, refills    | Remove. Details opens the plan panel in Settings                                      |
-| Account menu line                       | "42 credits left"                       | "Free plan" or "Pro". No balance lookup                                               |
-| Quiz setup, AI option                   | "Uses credits."                         | "Fresh questions written for you."                                                    |
-| Quiz and Stories, line above the button | "Uses 10 credits · 42 left"             | Nothing, until it runs low: "Enough for about 1 more short story."                    |
-| Quiz and Stories, not enough left       | "Needs 10 credits and you have 5"       | "Not enough AI left for 10 questions." Keep "Make it 5 questions" and the free option |
-| Story audio, Listen button              | "Listen · 4 credits"                    | "Listen". If there isn't enough: "Not enough AI left to make this audio"              |
-| Free top-up button and its emails       | "Get 30 free credits"                   | "Get more for free" until Pro is on sale, then "See Pro". Drop both emails            |
-| Refusals from the server                | "This quiz needs 10 credits…"           | Same wording as the screens                                                           |
-| Guided tour, Settings step              | "Run on AI credits. Check your balance" | "See your plan and what's left here."                                                 |
-| Landing hero, AI section and final CTA  | "Monthly AI credits"                    | "Free to start, with some AI every month"                                             |
-| Closing CTA, collection pages           | "You get AI credits when you join"      | "Free includes some AI every month"                                                   |
-| `/features`, "AI and credits"           | Free credits, voices cost credits       | "Free and Pro". Keep the section id, it is an anchor                                  |
-| Before you sign up, Terms, Privacy      | "Run on AI credits", "AI credit usage"  | "Each plan includes a monthly amount of AI", "How much AI you use"                    |
-| Design kit examples (`/admin/kit`)      | "Uses credits."                         | Match the quiz option                                                                 |
+`/pricing` is a cached public page, so a member's own plan shows in Settings instead. When
+Pro goes on sale it gets:
 
-Hiding the price has a cost: audio, which uses about as much as the story, would surprise
-people. So the plan panel says "Making a story's audio counts too".
+- The final price, a monthly or yearly switch, "VAT included", and how renewal and cancelling work.
+- A button that opens checkout or login, in place of "Tell me when it's ready".
+- A link in the site header.
 
-These stay as they are, because people never see them:
+No comparison table and no "most popular" badge.
 
-- The ledger, prices, refunds and the `lib/ai-credits/` name. Renaming would be a big
-  change with nothing to show for it.
-- Admin's credits pages, which gain the Pro and trial amounts. `/admin/ai/narration` says
-  narration is never charged in credits. That is already wrong for story audio, so fix it.
-- `reason: "credits"` in analytics and the 402 replies.
-- The daily limit on story audio, which still applies on Pro.
+## Opening sign-up
 
-When the top-up ends, the admin form **must** lose its top-up field first: it requires at
-least 1, so the form could no longer be saved.
-
-### Plans and pricing page
-
-One small public page, `/pricing`, with two cards side by side (stacked on a phone):
-
-```text
-                     Plans
-       Studying is free. Pro adds more AI.
-
-  Free                       Pro
-  €0                         (price, once on sale)
-  Read, Review and           Everything in Free
-    simple quizzes           Much more AI every month:
-  Your own collections         about 70 stories with audio
-  Hear any term                or 64 ten-question quizzes
-  Some AI every month:       (Pro-only features, if any)
-    about 8 short stories
-  [Request access / Study]   [Not on sale yet]
-
-  When does the AI renew?  What happens if I stop Pro?
-```
-
-- **Now:** both plans, no price, and "Not on sale yet" as plain text, not a dead button.
-  Settings links here, and so does the footer.
-- **When Pro is on sale:** the price, a monthly or yearly switch, VAT included, the
-  renewal and cancel line, and a button that opens checkout or login. Then add it to the header.
-- The amounts come from the same credit settings and wording helper as the app, so an admin
-  change can't leave the page promising something else. Saving those settings refreshes it.
-- It is a cached page in `app/(site)/`, so "your current plan" shows in Settings, not here.
-- It needs an entry in `PUBLIC_PATH_PREFIXES` and `app/sitemap.ts`.
-- No comparison table, no "most popular" badge.
-
-### Opening sign-up
-
-Anyone can join once Pro launches. That is its own piece of work, done before launch:
+Anyone can join once Pro launches. This is its own piece of work, done before launch:
 
 - Remove the invite step and its wording: the sign-up and request-access pages, the landing
-  hero, the footer ("a private app, shared by invitation"), Terms and "Before you sign up".
+  page, the footer, Terms, Privacy, About and "Before you sign up".
 - Limit abuse: a confirmed email before any AI, a limit on new accounts per address, and a
   daily ceiling on what all Free and trial accounts together can spend on AI, with an alert.
 - Keep a spending cap at the AI provider as the last stop.
 
+## Ending the top-up
+
+The top-up closes when Pro goes on sale, by setting `effective_to` on its policy. The admin
+credits form must lose its top-up field first: it requires at least 1, so the form could no
+longer be saved. Remove the top-up functions in a later deploy, when no running code calls
+them.
+
 ## Phone apps
 
-The apps load the live site, so web purchase buttons would show up inside them.
+The apps load the live site, so purchase buttons on the web show up inside them.
 
-- **Before payments**: nothing is sold anywhere, so there is nothing to hide. I found no
-  Apple rule that covers gifted access; ask App Review if it comes up.
-- **Android**: allowed as an app where nothing is sold. Hide every price, link and
-  "See Pro" button. Hide the trial button in both apps too.
-- **iOS, once Pro is sold** (decided: web first, so the app stays in testing until then): Apple lets an app honour a subscription bought on the web only if the
-  same subscription is also sold as an in-app purchase. Hiding the buttons isn't
-  enough. **Don't release an iOS build publicly with Pro working in it until in-app
-  purchase exists.**
-- Hide with `useNative()`, and with the `native-app:` variant on cached public pages. That
-  covers the price and buttons on `/pricing`, which stays readable as a list of plans.
+- **Both apps:** hide every price, purchase link, interest button and trial button. Use
+  `useNative()`, and the `native-app:` variant on cached public pages. The list of plans on
+  `/pricing` can stay.
+- **Android** is allowed as an app where nothing is sold.
+- **iOS:** Apple lets an app honour a subscription bought on the web only if the same
+  subscription is also sold as an in-app purchase. Hiding the buttons isn't enough. **Once
+  Pro is sold, don't release an iOS build publicly until in-app purchase exists.**
 
-In-app purchase is its own project: a native plugin, Apple's server notifications
-writing to the same `pro_access` table, a "Restore purchases" button and a store
-release.
+In-app purchase is its own project: a native plugin, Apple's server notifications writing to
+`pro_access`, a "Restore purchases" button and a store release.
 
 ## Legal, before selling
 
 - Terms: your legal name, plans, renewal, cancelling, refunds, what Pro includes, and a
   parent's permission for buyers under 18 (accounts start at 13).
-- A refund policy, and the EU 14-day right to withdraw. Since June 19, 2026 an online
-  withdrawal button is required where that right applies. The merchant of record should
-  provide it; check before choosing.
-- Privacy: add the payment provider and the subscription data we keep.
+- A refund policy, and the EU 14-day right to withdraw. Where that right applies, an online
+  withdrawal button is required.
+- Privacy: the payment provider and the subscription data we keep.
 - Most providers review the site first. Paddle, for example, wants live pricing, terms, a
   refund policy and a privacy policy.
 - KvK registration and tax on the income are questions for an accountant.
 
 ## Order of work
 
-Steps 1 to 3 are built, and each plan has one monthly amount. The trial's database parts (its source, policy and
-`my_start_trial()`) come in step 7.
+**Before choosing a provider:**
 
-**Now, without a merchant account:**
+| Step | What                                                      | Result                                  |
+| ---- | --------------------------------------------------------- | --------------------------------------- |
+| 1    | Measure the cost per credit, then set Pro to 300 in admin | No code. The smaller amount is in place |
+| 2    | Talk to members and watch how many ask about Pro          | You know whether people would pay       |
 
-| Step | What                                                            | Result                                        |
-| ---- | --------------------------------------------------------------- | --------------------------------------------- |
-| 1    | `pro_access`, `_is_pro`, the `pro` grant, SQL tests             | Nothing changes for anyone: there are no rows |
-| 2    | Give Pro and End Pro in admin                                   | You can give people Pro                       |
-| 3    | Free and Pro wording everywhere, and `/pricing` without a price | Credits disappear from the app                |
-| 4    | The first new Pro feature, once you pick it                     | Pro is more than AI                           |
+**With a provider and an account:**
 
-**When you have chosen a provider and have an account:**
+| Step | What                                                                                                       | Result                         |
+| ---- | ---------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| 3    | The four provider jobs, in its test mode                                                                   | Only admins can reach checkout |
+| 4    | The trial, the final `/pricing`, legal text, and hiding prices in the apps                                 | Trial still off                |
+| 5    | Open sign-up, with the abuse limits                                                                        | Anyone can join                |
+| 6    | Buy, cancel and refund once for real. Give members their gift, open checkout and the trial, end the top-up | Pro is on sale                 |
+| 7    | Remove the top-up functions                                                                                | A later deploy                 |
+| 8    | iOS in-app purchase                                                                                        | The iOS app can go public      |
 
-| Step | What                                                                                                       | Result                                            |
-| ---- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| 5    | Measure cost per credit and set the final price                                                            | No code                                           |
-| 6    | The four provider jobs, in its test mode                                                                   | Only admins can reach checkout                    |
-| 7    | The trial, prices on `/pricing`, legal text, hiding prices in the apps                                     | Trial button still off                            |
-| 8    | Open sign-up, with the abuse limits                                                                        | Anyone can join                                   |
-| 9    | Buy, cancel and refund once for real. Give members their gift, open checkout and the trial, end the top-up | Pro is on sale                                    |
-| 10   | Drop the top-up functions                                                                                  | A later deploy; no running code calls them        |
-| 11   | iOS in-app purchase                                                                                        | Needed before a public iOS release that sells Pro |
+Tell members about the gift and the end of the top-up before step 6. To stop selling, close
+checkout and reopen the top-up policy. Paying members keep Pro.
 
-To stop selling, close checkout and reopen the top-up policy. Paying members keep Pro.
+## Tests to add
 
-Existing accounts lose the daily top-up in step 9, and get free Pro at the same time, so tell them first.
-
-## Tests
-
-- SQL: a gift with and without an end date, ended early, given mid-month, two overlapping
-  rows, reset, next month, and members can't write `pro_access`. With the trial: only one
-  each, and paying after using it up gives the full Pro amount.
-- E2E: a gifted member can generate past the free limit; a Free member can't use a Pro
-  feature by calling it directly.
-- Unit: the wording helper (nothing left, less than one story, plenty). The existing
-  `credits`, `settings` and `stories` e2e specs check the old wording and need updating.
-- With payments: bad, old or changed signatures, events out of order, the app's user
-  agent sees no price or purchase link, and account deletion cancels in the stub.
+- **Trial (SQL):** one per person, refused after a gift, refused with 10 credits or more, no
+  monthly Pro amount on top, and paying after using it up gives the full Pro amount.
+- **Payments:** bad, old or changed signatures, events out of order, no price or purchase
+  link in the phone apps, and account deletion cancels in the stub.
 - Replace the top-up case in `e2e/tests/credits.spec.ts` when the top-up goes.
-
-## To check in the provider's test mode
-
-- Whether webhooks arrive late, twice or out of order, and how retries are signed.
-- What the paid-until date does while a payment is failing.
-- Whether the user id sent at checkout comes back on every renewal.
 
 ## Left out on purpose
 
 Credit packs, team plans, coupons, several paid tiers, trials that ask for a card, and a
-general payment layer with swappable providers. `pro_access` is where a provider plugs in.
+general payment layer with swappable providers.
 
 ## Sources
 
@@ -363,8 +311,7 @@ general payment layer with swappable providers. `pro_access` is where a provider
 - Withdrawal button: [Hogan Lovells](https://www.hoganlovells.com/en/publications/eu-consumer-protection-law-update-new-mandatory-withdrawal-button-what-online-traders-need-to-know)
 - VAT on digital services: [Belastingdienst](https://belastingdienst.nl/wps/wcm/connect/bldcontenten/belastingdienst/business/vat/vat_in_the_netherlands/digital_services),
   [KVK](https://www.kvk.nl/en/international/vat-rules-for-e-commerce-in-the-eu/)
-- Providers: [Mollie recurring payments](https://docs.mollie.com/payments/recurring),
-  [Paddle pricing](https://www.paddle.com/pricing),
+- Providers: [Paddle pricing](https://www.paddle.com/pricing),
   [Paddle refund policy](https://www.paddle.com/legal/refund-policy),
   [Paddle domain review](https://www.paddle.com/help/start/account-verification/what-is-domain-verification),
   [Stripe Managed Payments compared](https://tiun.io/blog/merchant-of-record-fees-2026) (third party)

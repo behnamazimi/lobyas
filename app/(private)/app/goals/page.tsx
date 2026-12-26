@@ -35,6 +35,7 @@ async function GoalsRoute() {
       collection={data.collection}
       settings={data.settings}
       day={data.day}
+      isPro={data.isPro}
     />
   );
 }

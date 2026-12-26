@@ -89,7 +89,7 @@ export function rollOverCollections(collections: State["collections"], today: st
     // No day was loaded (nothing can celebrate), so there is nothing to roll over.
     if (entry.day.date === null || entry.day.date === today) continue;
     clearCredits(id);
-    const day = { date: today, goals: entry.day.goals, counts: EMPTY_GOAL_COUNTS, celebrated: [] };
+    const day = { ...entry.day, date: today, counts: EMPTY_GOAL_COUNTS, celebrated: [] };
     next = { ...next, [id]: { ...entry, day } };
   }
   return next;

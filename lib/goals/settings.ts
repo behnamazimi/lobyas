@@ -20,6 +20,11 @@ export type GoalDay = {
   goals: DailyGoals | null;
   counts: GoalDayCounts;
   celebrated: GoalTier[];
+  /** The day it should be mastered by, "YYYY-MM-DD". Null without one, without Pro, or
+   *  once the day has come. */
+  targetDate: string | null;
+  /** Today's goals still have to be worked out for that date. */
+  paceDue: boolean;
 };
 
 export const EMPTY_GOAL_DAY: GoalDay = {
@@ -27,6 +32,8 @@ export const EMPTY_GOAL_DAY: GoalDay = {
   goals: null,
   counts: EMPTY_GOAL_COUNTS,
   celebrated: [],
+  targetDate: null,
+  paceDue: false,
 };
 
 /** For rendering: shares the request's one settings read. */
@@ -54,6 +61,28 @@ export async function saveCollectionGoals(
     p_goals: input.goals,
     p_apply_all: input.applyToAll,
     p_tiers: input.tiers,
+  });
+  if (error) throw error;
+}
+
+/** Sets the date a collection should be mastered by; null removes it. Without `goals` the
+ *  current ones stay. `expectedDate` marks the daily update, which is skipped when the
+ *  date changed since or today is already done. */
+export async function saveGoalDate(
+  client: Client,
+  input: {
+    collectionId: string;
+    date: string | null;
+    goals: DailyGoals | null;
+    expectedDate?: string;
+  },
+): Promise<void> {
+  const { error } = await client.rpc("my_set_goal_date", {
+    p_collection_id: input.collectionId,
+    // The generated type leaves out that this may be null.
+    p_date: input.date as string,
+    p_goals: input.goals,
+    p_expected_date: input.expectedDate,
   });
   if (error) throw error;
 }
@@ -115,6 +144,8 @@ export async function loadGoalDay(client: Client, collectionId?: string): Promis
     celebrated: row.celebrated.filter((tier): tier is GoalTier =>
       (GOAL_TIERS as readonly string[]).includes(tier),
     ),
+    targetDate: row.target_date,
+    paceDue: row.pace_due,
   };
 }
 
