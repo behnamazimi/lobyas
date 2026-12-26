@@ -17,6 +17,15 @@ const reason = (d: Details) => (text(d.reason) ? `Reason: ${text(d.reason)}` : n
 
 const onOff = (value: Json | undefined) => (value === true ? "on" : value === false ? "off" : "?");
 
+/** A base and a price per term, or the single price older rows have. */
+function describeStoryPrice(settings: Details): string {
+  if (Array.isArray(settings.story)) {
+    const [base, perTerm] = settings.story;
+    return `${text(base) ?? "?"} + ${text(perTerm) ?? "?"} per term`;
+  }
+  return text(settings.story_cost) ?? "?";
+}
+
 type AuditEntry = {
   label: string;
   describe: (details: Details) => string | null;
@@ -131,11 +140,31 @@ export const DB_AUDIT_ACTIONS = {
     describe: (d) => `${text(d.amount) ?? "?"} credits, added by the account itself`,
   },
   reset_ai_credits: { label: "Usage reset", describe: () => null },
+  give_pro: {
+    label: "Pro given",
+    describe: (d) =>
+      `${text(d.ends_at) ? `Until ${text(d.ends_at)?.slice(0, 10)}` : "No end date"}${text(d.note) ? `, "${text(d.note)}"` : ""}`,
+  },
+  end_pro: { label: "Pro ended", describe: () => null },
   set_ai_credit_settings: {
     label: "AI credit settings changed",
     describe: (d) => {
       const next = asDetails(d.new ?? null);
-      return `Allowance ${text(next.default_allowance) ?? "?"}, monthly ${text(next.monthly_refill) ?? "?"}, quiz ${text(next.quiz_cost) ?? "?"}, story ${text(next.story_cost) ?? "?"}${text(next.self_topup_amount) ? `, top-up ${text(next.self_topup_amount)}` : ""}`;
+      // Rows from before grant policies use the older names.
+      const starter = text(next.starter ?? next.default_allowance) ?? "?";
+      const monthly = text(next.monthly ?? next.monthly_refill) ?? "?";
+      const pro = text(next.pro);
+      const topUp = text(next.topup ?? next.self_topup_amount);
+      return [
+        `Allowance ${starter}`,
+        `monthly ${monthly}`,
+        pro && `Pro ${pro}`,
+        `quiz ${text(next.quiz ?? next.quiz_cost) ?? "?"}`,
+        `story ${describeStoryPrice(next)}`,
+        topUp && `top-up ${topUp}`,
+      ]
+        .filter(Boolean)
+        .join(", ");
     },
   },
   set_narration_enabled: {

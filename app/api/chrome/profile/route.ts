@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUserIsAdmin } from "@/lib/auth/require-session";
 import { readVerifiedUser } from "@/lib/auth/verified-user-header";
-import { aiCreditsMenuMode } from "@/lib/llm/central";
+import { planMenuMode } from "@/lib/llm/central";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   try {
     const isAdmin = await getUserIsAdmin(user.id);
     return NextResponse.json(
-      { id: user.id, email: user.email, isAdmin, aiCreditsMode: aiCreditsMenuMode() },
+      { id: user.id, email: user.email, isAdmin, planMode: planMenuMode() },
       { headers: NO_STORE },
     );
   } catch (error) {

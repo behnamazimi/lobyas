@@ -3,6 +3,7 @@ import { z } from "zod";
 export const creditSettingsSchema = z.object({
   defaultAllowance: z.number().int().min(0).max(1_000_000),
   monthlyRefill: z.number().int().min(0).max(1_000_000),
+  proMonthly: z.number().int().min(1).max(1_000_000),
   quizCreditsPerQuestion: z.number().min(0.001).max(1000),
   storyBaseCredits: z.number().min(0).max(1000),
   storyCreditsPerTerm: z.number().min(0.001).max(1000),

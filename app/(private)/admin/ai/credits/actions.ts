@@ -9,10 +9,14 @@ import {
   grantCreditsSchema,
   type CreditSettingsInput,
 } from "@/lib/ai-credits/settings-schema";
+import { PRICING_PATH } from "@/lib/site";
 
 const REVALIDATE = {
   revalidate: ["/admin", "/admin/ai", "/admin/ai/credits", "/admin/people", "/admin/people/[id]"],
 };
+
+/** The public plans page says how much AI each plan includes. */
+const REVALIDATE_WITH_PLANS_PAGE = { revalidate: [...REVALIDATE.revalidate, PRICING_PATH] };
 
 export async function setAiCreditsEnabled(value: boolean) {
   return runAdminAction(async ({ supabase }) => {
@@ -39,6 +43,7 @@ export async function saveAiCreditSettings(input: CreditSettingsInput) {
     const { error } = await supabase.rpc("admin_set_ai_credit_settings", {
       p_starter: parsed.data.defaultAllowance,
       p_monthly: parsed.data.monthlyRefill,
+      p_pro: parsed.data.proMonthly,
       p_topup: parsed.data.selfTopupAmount,
       p_quiz_per_question: parsed.data.quizCreditsPerQuestion,
       p_story_base: parsed.data.storyBaseCredits,
@@ -46,7 +51,7 @@ export async function saveAiCreditSettings(input: CreditSettingsInput) {
       p_narration_per_thousand: parsed.data.narrationCreditsPerThousand,
     });
     if (error) throw error;
-  }, REVALIDATE);
+  }, REVALIDATE_WITH_PLANS_PAGE);
 }
 
 export async function grantAiCredits(input: {

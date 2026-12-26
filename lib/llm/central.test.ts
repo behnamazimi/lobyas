@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { aiCreditsMenuMode, getCentralLlmConfig } from "./central";
+import { planMenuMode, getCentralLlmConfig } from "./central";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -29,11 +29,11 @@ describe("getCentralLlmConfig", () => {
   });
 });
 
-describe("aiCreditsMenuMode", () => {
-  it("offers credits only when the app's key is set up", () => {
+describe("planMenuMode", () => {
+  it("shows the plan only when the app's key is set up", () => {
     vi.stubEnv("CENTRAL_LLM_API_KEY", "key");
-    expect(aiCreditsMenuMode()).toBe("credits");
+    expect(planMenuMode()).toBe("shown");
     vi.stubEnv("CENTRAL_LLM_API_KEY", "");
-    expect(aiCreditsMenuMode()).toBe("hidden");
+    expect(planMenuMode()).toBe("hidden");
   });
 });

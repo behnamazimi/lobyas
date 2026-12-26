@@ -56,18 +56,18 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
   {
     layout: "cards",
     id: "ai-and-cost",
-    title: "AI and credits",
-    lead: "Quiz and Stories use AI. New accounts get free credits, and limits can change.",
+    title: "Free and Pro",
+    lead: "Studying is free. AI quizzes and Stories have a monthly amount, and Pro has much more.",
     items: [
       {
         icon: "star",
-        title: "Free credits to start, and every month",
-        body: "New accounts get credits, plus a monthly refill.",
+        title: "Some AI every month",
+        body: "Every account gets some, and it renews each month. Limits can change.",
       },
       {
         icon: "shield",
-        title: "Voices cost a little for stories",
-        body: "Hearing a term is free. A story's audio costs a few credits the first time it's made.",
+        title: "Voices",
+        body: "Hearing a term is free. Making a story's audio counts as AI use, once per story.",
       },
     ],
   },

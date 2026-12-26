@@ -28,7 +28,7 @@ vi.mock("@/lib/auth/require-session", () => ({
   }),
 }));
 
-const { deleteUser, setUserSuspended } = await import("./actions");
+const { deleteUser, givePro, setUserSuspended } = await import("./actions");
 
 const ID = "3f2b8c1e-0a4d-4c55-9d1e-7a6b5c4d3e2f";
 const GENERIC = "Something went wrong. Try again.";
@@ -40,6 +40,25 @@ beforeEach(() => {
   state.screenshotsRemovedFor = [];
   state.screenshotsFail = false;
   vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+describe("givePro", () => {
+  it("gives Pro through the end of the chosen day, or with no end", async () => {
+    await givePro({ userId: ID, note: " tester ", endsOn: "2027-06-30" });
+    await givePro({ userId: ID, note: "", endsOn: "" });
+    expect(state.rpcCalls).toEqual([
+      {
+        name: "admin_give_pro",
+        args: { p_user_id: ID, p_note: "tester", p_ends_at: "2027-06-30T23:59:59Z" },
+      },
+      { name: "admin_give_pro", args: { p_user_id: ID, p_note: "" } },
+    ]);
+  });
+
+  it("refuses a bad date without calling the database", async () => {
+    expect((await givePro({ userId: ID, note: "", endsOn: "soon" })).ok).toBe(false);
+    expect(state.rpcCalls).toEqual([]);
+  });
 });
 
 describe("setUserSuspended", () => {

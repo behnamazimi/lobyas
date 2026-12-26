@@ -3,34 +3,26 @@ import { FeedbackNote, Pill } from "@/components/kit";
 import { largestQuizCount } from "@/lib/ai-credits/costs";
 import { creditGate, isExhausted } from "@/lib/ai-credits/gate";
 import { AI_CREDITS_LOW_THRESHOLD, type AiAccessView, type CreditUse } from "@/lib/llm/types";
+import { moreQuestionsHint } from "@/lib/plan/ai-allowance";
 import type { QuizQuestionStyle } from "@/lib/quiz/types";
 
-function creditHint(ai: AiAccessView, cost: number) {
-  if (ai.kind !== "credits") return null;
-
-  if (cost > ai.remaining) return null;
-
-  const isLow = ai.remaining <= AI_CREDITS_LOW_THRESHOLD;
-  return (
-    <>
-      This quiz uses up to <span className="tabular-nums">{cost}</span> credits ·{" "}
-      <span className="tabular-nums">{ai.remaining}</span> left
-      {isLow ? ", running low." : "."}
-    </>
-  );
+/** Says how much is left only when it is running low. */
+function lowHint(ai: AiAccessView) {
+  if (ai.kind !== "credits" || ai.remaining > AI_CREDITS_LOW_THRESHOLD) return null;
+  return moreQuestionsHint(ai.remaining, ai.costs);
 }
 
 /** Simple quizzes keep the line's space (hidden) so switching style doesn't move the page. */
 export function QuizPickerFooterHint({
   questionStyle,
   ai,
-  cost,
+  overBalance,
 }: {
   questionStyle: QuizQuestionStyle;
   ai: AiAccessView;
-  cost: number;
+  overBalance: boolean;
 }) {
-  const hint = creditHint(ai, cost);
+  const hint = overBalance ? null : lowHint(ai);
   if (questionStyle === "simple" && hint) return <span className="invisible">{hint}</span>;
   return hint;
 }
@@ -88,17 +80,17 @@ export function QuizPickerCreditGate({
   onFit: (count: number) => void;
   onUseSimple: () => void;
 }) {
-  const { credits, cost } = use;
+  const { credits } = use;
   const gate = creditGate(ai.topUp);
   const fitCount = credits ? largestQuizCount(questionCount, credits.remaining, credits.costs) : 0;
 
   const summary = credits ? (
     <>
-      This quiz needs <span className="tabular-nums">{cost}</span> credits and you have{" "}
-      <span className="tabular-nums">{credits.remaining}</span>.
+      Not enough AI left for <span className="tabular-nums">{questionCount}</span>{" "}
+      {questionCount === 1 ? "question" : "questions"}.
     </>
   ) : (
-    <>You&apos;ve used your AI credits for now.</>
+    <>You&apos;ve used your AI for now.</>
   );
 
   return (

@@ -28,6 +28,12 @@ const FIELDS: {
     min: 0,
   },
   {
+    key: "proMonthly",
+    label: "Pro monthly credits",
+    hint: "Everyone with Pro gets this each month on top, with no rollover.",
+    min: 1,
+  },
+  {
     key: "quizCreditsPerQuestion",
     label: "Credits per quiz question",
     hint: "Charged per question.",

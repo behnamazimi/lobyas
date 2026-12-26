@@ -24,6 +24,7 @@ type Options = {
   waitlist?: unknown;
   ledger?: unknown[];
   audit?: unknown[];
+  pro?: unknown;
   balance?: unknown;
   balanceError?: boolean;
 };
@@ -33,7 +34,7 @@ function clients(options: Options) {
   const chain = (result: () => unknown, onFilter?: (args: unknown[]) => void) => {
     const node: Record<string, unknown> = {};
     const settle = () => Object.assign(Promise.resolve({ data: result(), error: null }), node);
-    for (const method of ["select", "eq", "in", "ilike", "order", "limit"]) {
+    for (const method of ["select", "eq", "in", "ilike", "lte", "or", "order", "limit"]) {
       node[method] = (...args: unknown[]) => {
         if (method === "in") onFilter?.(args);
         return settle();
@@ -46,6 +47,7 @@ function clients(options: Options) {
     from: (table: string) => {
       if (table === "users") return chain(() => options.user);
       if (table === "waitlist_requests") return chain(() => options.waitlist ?? null);
+      if (table === "pro_access") return chain(() => options.pro ?? null);
       if (table === "ai_credit_ledger") return chain(() => options.ledger ?? []);
       if (table === "admin_audit_log")
         return chain(
@@ -102,6 +104,7 @@ describe("getPerson", () => {
       allowed: 2,
       detail: [detail],
       balance: [{ enabled: true, total: 130, remaining: 100 }],
+      pro: { starts_at: "2026-09-01", ends_at: null, note: "tester" },
       ledger: [
         { id: 7, kind: "grant", feature: null, amount: 25, note: "beta", created_at: "2026-09-01" },
       ],
@@ -133,6 +136,7 @@ describe("getPerson", () => {
       ownedCollections: 2,
       peopleUsingCollections: 1,
       credits: { remaining: 100, total: 130 },
+      pro: { startsAt: "2026-09-01", endsAt: null, note: "tester" },
       narration: "on",
       waitlist: null,
       ledger: [

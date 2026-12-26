@@ -120,7 +120,7 @@ export function StorySetupPanel({
         <StoryFooterHint use={use} hasEnoughTerms={hasEnoughTerms} />
       </p>
       {gate?.kind === "top-up" ? (
-        <TopUpButton size="lg" amount={gate.amount} />
+        <TopUpButton size="lg" />
       ) : (
         <Pill
           size="lg"

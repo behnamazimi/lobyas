@@ -107,7 +107,6 @@ async function PublicCollectionPage({ params }: { params: Promise<PageParams> })
             <span className="text-primary-text">Free to start.</span>
           </>
         }
-        body="Free to start: you get AI credits when you join and a refill every month. Read, Review and simple quizzes never use credits, and there are no due dates to fall behind on."
         collection={{ id: collection.id, name: collection.name, canAdd: collection.canAdd }}
       />
     </div>

@@ -38,11 +38,16 @@ export type AdminPerson = {
   peopleUsingCollections: number;
   /** Null when the balance couldn't be read. */
   credits: { remaining: number; total: number } | null;
+  /** The Pro they have now; null on Free. */
+  pro: PersonPro | null;
   narration: NarrationAccess;
   waitlist: PersonWaitlist | null;
   ledger: PersonLedgerRow[];
   history: AuditRow[];
 };
+
+/** `endsAt` is null when it has no end. */
+export type PersonPro = { startsAt: string; endsAt: string | null; note: string | null };
 
 const LEDGER_LIMIT = 20;
 const HISTORY_LIMIT = 10;
@@ -73,6 +78,22 @@ async function findWaitlist(client: Client, email: string): Promise<PersonWaitli
     id: data.id,
     status: base === "invited" && data.referral_codes?.used_at ? "signed_up" : base,
   };
+}
+
+/** Their current Pro. If several overlap, the one that lasts longest. */
+async function findPro(client: Client, userId: string): Promise<PersonPro | null> {
+  const now = new Date().toISOString();
+  const { data, error } = await client
+    .from("pro_access")
+    .select("starts_at, ends_at, note")
+    .eq("user_id", userId)
+    .lte("starts_at", now)
+    .or(`ends_at.is.null,ends_at.gt.${now}`)
+    .order("ends_at", { ascending: false, nullsFirst: true })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { startsAt: data.starts_at, endsAt: data.ends_at, note: data.note } : null;
 }
 
 async function listLedger(client: Client, userId: string): Promise<PersonLedgerRow[]> {
@@ -117,7 +138,7 @@ export async function getPerson(
   if (error) throw error;
   if (!user) return null;
 
-  const [allowed, detail, balance, waitlist, ledger] = await Promise.all([
+  const [allowed, detail, balance, waitlist, ledger, pro] = await Promise.all([
     client
       .from("ai_feature_allowlist")
       .select("feature")
@@ -127,6 +148,7 @@ export async function getPerson(
     service.rpc("ai_credit_balance", { p_user_id: userId }),
     findWaitlist(client, user.email),
     listLedger(client, userId),
+    findPro(client, userId),
   ]);
   if (allowed.error) throw allowed.error;
   if (detail.error) throw detail.error;
@@ -155,6 +177,7 @@ export async function getPerson(
     ownedCollections: info.owned_collections,
     peopleUsingCollections: info.people_using_collections,
     credits: readCredits(balance),
+    pro,
     narration: narrationAccess(allowed.data?.length ?? 0),
     waitlist,
     ledger,

@@ -2,12 +2,13 @@ import { BrandIcon } from "@/components/brand-icon";
 import { ConsentSettingsButton } from "@/components/consent/consent-settings-button";
 import { FooterLink } from "@/components/footer-link";
 import { pageContainerClass } from "@/components/page-container";
-import { LEGAL_LINKS } from "@/lib/site";
+import { LEGAL_LINKS, PRICING_PATH } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const SITE_LINKS = [
   { href: "/about", label: "About" },
   { href: "/features", label: "Features" },
+  { href: PRICING_PATH, label: "Plans" },
   { href: "/how-terms-work", label: "How terms are built" },
   { href: "/collections", label: "Built-in collections" },
   { href: "/before-you-sign-up", label: "Before you sign up" },

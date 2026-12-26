@@ -8,6 +8,7 @@ import { AiSection } from "@/components/admin/people/person/ai-section";
 import { DangerZone } from "@/components/admin/people/person/danger-zone";
 import { HistoryList } from "@/components/admin/people/person/history-list";
 import { LedgerTable } from "@/components/admin/people/person/ledger-table";
+import { PlanSection } from "@/components/admin/people/person/plan-section";
 import { formatAdminDate } from "@/lib/admin/format";
 import { isUuid } from "@/lib/admin/list-params";
 import { requireAdminPage } from "@/lib/admin/page-guard";
@@ -58,6 +59,10 @@ export default async function AdminPersonPage({ params }: PageProps) {
 
       <AdminSection id="access" title="Access">
         <AccessSection person={person} />
+      </AdminSection>
+
+      <AdminSection id="plan" title="Plan">
+        <PlanSection person={person} />
       </AdminSection>
 
       <AdminSection id="ai" title="AI">

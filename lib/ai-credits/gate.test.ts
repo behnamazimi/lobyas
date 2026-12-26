@@ -3,7 +3,7 @@ import { creditGate, isExhausted } from "./gate";
 
 describe("creditGate", () => {
   it("offers the free top-up when it is available", () => {
-    expect(creditGate({ available: true, amount: 30 })).toEqual({ kind: "top-up", amount: 30 });
+    expect(creditGate({ available: true, amount: 30 })).toEqual({ kind: "top-up" });
   });
 
   it("says to come back tomorrow after today's top-up", () => {

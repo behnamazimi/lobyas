@@ -206,7 +206,7 @@ export function StudyStories() {
             {
               value: "ai",
               label: "AI",
-              note: "Fresh questions written for you. Uses credits.",
+              note: "Fresh questions written for you.",
             },
           ]}
         />

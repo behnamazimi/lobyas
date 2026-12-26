@@ -17,7 +17,7 @@ export function ClosingCta({
       <span className="text-primary-text">Free to start.</span> At your own pace.
     </>
   ),
-  body = "Free to start: you get AI credits when you join and a refill every month. Read, Review and simple quizzes never use credits, and there are no due dates to fall behind on.",
+  body = "Free to start, with some AI every month. Read, Review and simple quizzes work without it, and there are no due dates to fall behind on.",
   scene = <InviteScene />,
   collection,
 }: ClosingCtaProps) {

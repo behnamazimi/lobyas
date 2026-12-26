@@ -15,6 +15,7 @@ function toDraft(values: CreditSettingsInput): CreditDraft {
   return {
     defaultAllowance: String(values.defaultAllowance),
     monthlyRefill: String(values.monthlyRefill),
+    proMonthly: String(values.proMonthly),
     quizCreditsPerQuestion: String(values.quizCreditsPerQuestion),
     storyBaseCredits: String(values.storyBaseCredits),
     storyCreditsPerTerm: String(values.storyCreditsPerTerm),
@@ -26,6 +27,7 @@ function toDraft(values: CreditSettingsInput): CreditDraft {
 const KEYS = [
   "defaultAllowance",
   "monthlyRefill",
+  "proMonthly",
   "quizCreditsPerQuestion",
   "storyBaseCredits",
   "storyCreditsPerTerm",
@@ -39,6 +41,7 @@ export function useCreditSettingsDraft(settings: AiCreditSettingsView) {
   const parsed = creditSettingsSchema.safeParse({
     defaultAllowance: toNumber(draft.defaultAllowance),
     monthlyRefill: toNumber(draft.monthlyRefill),
+    proMonthly: toNumber(draft.proMonthly),
     quizCreditsPerQuestion: toNumber(draft.quizCreditsPerQuestion),
     storyBaseCredits: toNumber(draft.storyBaseCredits),
     storyCreditsPerTerm: toNumber(draft.storyCreditsPerTerm),
@@ -54,6 +57,7 @@ export function useCreditSettingsDraft(settings: AiCreditSettingsView) {
     parsed.success &&
     (parsed.data.defaultAllowance < settings.defaultAllowance ||
       parsed.data.monthlyRefill < settings.monthlyRefill ||
+      parsed.data.proMonthly < settings.proMonthly ||
       parsed.data.quizCreditsPerQuestion !== settings.quizCreditsPerQuestion ||
       parsed.data.storyBaseCredits !== settings.storyBaseCredits ||
       parsed.data.storyCreditsPerTerm !== settings.storyCreditsPerTerm ||

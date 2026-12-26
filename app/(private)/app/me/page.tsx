@@ -1,32 +1,24 @@
-import { MeMenu } from "@/components/me/me-menu";
-import type { CreditsSummary } from "@/components/ai-credits/top-up-sheet";
-import { storyCost } from "@/lib/ai-credits/costs";
-import { getMyCreditSchedule, getMyCreditState } from "@/lib/ai-credits/repository";
+import { MeMenu, type PlanSummary } from "@/components/me/me-menu";
+import { getMyCreditState } from "@/lib/ai-credits/repository";
 import { getSessionUser } from "@/lib/auth/require-session";
-import { aiCreditsMenuMode } from "@/lib/llm/central";
-import { termsForLength } from "@/lib/stories/length";
-import { DEFAULT_PIECE_LENGTH } from "@/lib/stories/types";
+import { planMenuMode } from "@/lib/llm/central";
+import { describeAllowance } from "@/lib/plan/ai-allowance";
+import { getMyPlan } from "@/lib/plan/plan";
 
 export default async function MePage() {
-  return <MeMenu credits={await loadCredits()} />;
+  return <MeMenu plan={await loadPlanSummary()} />;
 }
 
-/** Null hides the credits strip: credits are off, or the lookup failed. */
-async function loadCredits(): Promise<CreditsSummary | null> {
-  if (aiCreditsMenuMode() !== "credits") return null;
+/** Null hides the plan strip: AI is off, or the lookup failed. */
+async function loadPlanSummary(): Promise<PlanSummary | null> {
+  if (planMenuMode() === "hidden") return null;
   const { supabase } = await getSessionUser();
   try {
-    const state = await getMyCreditState(supabase);
-    if (!state?.enabled) return null;
-    const schedule = await getMyCreditSchedule(supabase).catch(() => null);
-    return {
-      remaining: state.remaining,
-      storyCredits: storyCost(termsForLength(DEFAULT_PIECE_LENGTH), state.costs),
-      schedule,
-      topUp: state.topUp,
-    };
+    const [plan, credits] = await Promise.all([getMyPlan(supabase), getMyCreditState(supabase)]);
+    if (!credits?.enabled) return null;
+    return { isPro: plan.isPro, aiLeft: describeAllowance(credits.remaining, credits.costs) };
   } catch (err) {
-    console.error("Couldn't load AI credits:", err);
+    console.error("Couldn't load the plan:", err);
     return null;
   }
 }

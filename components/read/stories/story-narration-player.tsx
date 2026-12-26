@@ -36,19 +36,10 @@ function isBlocked(status: PlayerStatus, price: NarrationPrice | null | undefine
   return status === "insufficient" || (status === "idle" && isShort(price));
 }
 
-function shortSummary(status: PlayerStatus, price: NarrationPrice | null | undefined) {
-  if (status === "idle" && isShort(price)) {
-    return `This audio needs ${price.cost} credits and you have ${price.remaining}.`;
-  }
-  return "You don't have enough credits to make this audio.";
-}
-
 function NarrationCreditGate({
-  summary,
   topUp,
   onAdded,
 }: {
-  summary: string;
   topUp: TopUpState | undefined;
   onAdded: () => void;
 }) {
@@ -56,12 +47,8 @@ function NarrationCreditGate({
   return (
     <CreditGateNotice
       gate={gate}
-      summary={summary}
-      action={
-        gate.kind === "top-up" ? (
-          <TopUpButton variant="soft" amount={gate.amount} onAdded={onAdded} />
-        ) : null
-      }
+      summary="Not enough AI left to make this audio."
+      action={gate.kind === "top-up" ? <TopUpButton variant="soft" onAdded={onAdded} /> : null}
     />
   );
 }
@@ -179,9 +166,7 @@ export function StoryNarrationPlayer({
           status={status === "preparing" ? "loading" : "idle"}
           onPress={() => void prepare()}
           disabled={status === "preparing" || status === "capped" || status === "insufficient"}
-          label={`${shadowing ? "Listen and shadow" : "Listen"}${
-            price ? ` · ${price.cost} ${price.cost === 1 ? "credit" : "credits"}` : ""
-          }`}
+          label={shadowing ? "Listen and shadow" : "Listen"}
           className="h-12"
         />
         {message ? (
@@ -191,11 +176,7 @@ export function StoryNarrationPlayer({
         ) : null}
       </div>
       {blocked ? (
-        <NarrationCreditGate
-          summary={shortSummary(status, price)}
-          topUp={price?.topUp ?? topUp}
-          onAdded={() => setStatus("idle")}
-        />
+        <NarrationCreditGate topUp={price?.topUp ?? topUp} onAdded={() => setStatus("idle")} />
       ) : null}
     </div>
   );

@@ -1,9 +1,10 @@
 # AI credits
 
 AI quizzes, Stories and story narration need paid services. AI credits let every
-account use the app's own keys for them. When the credits run out they can top
-up. This page explains who pays for a request, how a price is set, how the
-balance works, and where the logic lives.
+account use the app's own keys for them. Credits are internal: members see their
+plan (Free or Pro) and what their AI is enough for, never a number of credits.
+This page explains who pays for a request, how a price is set, how the balance
+works, what Pro adds, and where the logic lives.
 
 ## Who pays for a request
 
@@ -44,31 +45,30 @@ The rows live in `credit_prices`. A price changes by adding a row with a later
 (`ai_credit_ledger.price_id`). `unit_cost_usd` and `margin` on a row only record
 why the price was chosen; the charge never reads them. The database function
 `ai_credit_price` computes the price, and `lib/ai-credits/costs.ts` mirrors it
-so the screens can show the price before the request.
+so the screens can tell whether a request fits before it is sent.
 
 A quiz costs one credit per question the model writes. Every term picked gets a
 question, but a term that is ready to be typed gets a typed question built
-without the model, and that one is free, so the cost shown when setting up a
-quiz is a maximum. The quiz is planned, and the charge set, before the model
+without the model, and that one is free, so the check when setting up a quiz
+uses the maximum. The quiz is planned, and the charge set, before the model
 runs. If the model fails on some terms, those get a simple question and the
 amount stays charged; if it fails on all of them, nothing is charged.
 
-The setup screens show the cost before you press Generate. If a request costs more than the balance, or
+The setup screens say nothing about cost until 10 credits or fewer are left, then
+"Enough for about 9 more quiz questions." If a request costs more than the balance, or
 the credits are gone, a calm notice appears above the main button
 (`CreditGateNotice`) instead of a red error. It says what is missing and offers
 a smaller version: "Make it N questions" for a quiz, "Make it Short instead" for
 a story. The server never trims a request on its own.
 
-When the person is eligible for the free top-up, the notice says so ("You're
-eligible for 30 free credits.") and the main button becomes **Get 30 free
-credits**. Taking it never starts the request, so credits are never spent by
+When the person is eligible for the free top-up, the notice says so and the
+main button becomes **Get more for free**. Taking it never starts the request, so credits are never spent by
 surprise. Eligibility comes from the server: `my_self_topup_state()` mirrors the
 checks in `my_self_topup_ai_credits` (switched on, balance under the policy's
 limit, nothing taken yet this UTC day), and `getMyCreditState` returns it as
 `topUp`. Screens read `ai.topUp` and never guess. After today's top-up they say
 more can be claimed tomorrow. `lib/ai-credits/gate.ts` picks the case. The same
-rule applies to the Listen button on a story, Settings and the account menus
-("free credits available").
+rule applies to the Listen button on a story and to Settings.
 
 ## How the balance works
 
@@ -77,7 +77,7 @@ The balance is never stored. It is calculated from an insert-only ledger
 as **lots**:
 
 - A `grant` row is a lot. Its `source` says where it came from: `starter`,
-  `monthly`, `self_topup`, `admin`, `reset`, or `opening` (the balance people
+  `monthly`, `pro`, `self_topup`, `admin`, `reset`, or `opening` (the balance people
   had when lots began).
 - A `refund` row is a lot too (see Charging and refunds).
 - A lot has an optional `expires_at`. Null means it never expires.
@@ -123,6 +123,7 @@ often, and when they lapse. They are rows, so changing them needs no deploy.
 | -------------- | ------ | -------------------------------------------------------------------------- |
 | Starter        | 50     | Once per new account, never expires                                        |
 | Monthly refill | 20     | Each UTC month for new accounts, lapses at month end                       |
+| Pro            | 600    | Each UTC month for people with Pro, lapses at month end                    |
 | Self top-up    | 30     | Everyone: once a UTC day, only under 10 credits left, lapses after 90 days |
 
 Accounts that existed at the cutover keep their own terms: their opening lots,
@@ -134,6 +135,23 @@ period, so changing a policy mid-month never regrants the running period.
 The top-up is a temporary measure until payments exist. Ending it is setting
 `effective_to` on its policy.
 
+## Pro
+
+`pro_access` says who has Pro, from when until when, and why (`source`). Having
+Pro is separate from paying for it: today the only source is `gift`, written by an
+admin on `/admin/people/[id]`, and a payment provider will add its own. A person
+has Pro while any row is current (`_is_pro`), so rows can overlap. Members read
+their plan through `my_plan()` (`lib/plan/plan.ts`), never the table, because rows
+hold the admin's note.
+
+`_ai_credit_due_grants` only gives the `pro` policy to people who have Pro at that
+moment, so no job is needed when it starts or ends. Someone who gets Pro halfway
+through a month gets the full amount at once. When Pro ends, the credits already
+given last until the end of the month.
+
+The plan for trials, payments and Pro-only features is in
+[pro-plan.md](pro-plan.md).
+
 ## Charging and refunds
 
 A request is charged before the model is called and refunded if it fails. The
@@ -141,8 +159,7 @@ A request is charged before the model is called and refunded if it fails. The
 the units, checks the balance, and writes the spend and its allocations in one
 step. Two requests from the same user at the same moment can't both pass the
 check. If the balance is too low, nothing is written for the spend and the
-person sees what the request costs and what they have. The balance never goes
-below zero.
+person is told there isn't enough AI left. The balance never goes below zero.
 
 If anything fails after the charge, the spend is refunded. That covers a
 provider error, an unparseable reply, a timeout, and a failure while saving a
@@ -202,8 +219,8 @@ charges by the character. Only the request that starts the clip pays:
 - If the clip isn't made (provider error, or the job was replaced), the credits
   are refunded.
 
-The price is shown on the Listen button, computed from the stored text with the
-same function the server uses (`lib/stories/script.ts`). The code under
+The player knows before the tap whether the audio fits the balance, computed from
+the stored text with the same function the server uses (`lib/stories/script.ts`). The code under
 `lib/ai/speech/` and `lib/narration/` knows nothing about credits: the charge is
 passed in from the route. `lib/ai/narration-isolation.test.ts` still keeps
 credits code out of them, and out of term narration and the admin bulk sync,
@@ -223,13 +240,18 @@ real cost.
 
 ## What users see
 
-The public account menu shows one plain line under the email: how many credits
-are left, or that the credits are used up. The line is hidden when credits aren't
-offered. The balance is looked up only when the menu opens, so ordinary page loads
-don't pay for it. The line links to the AI section of Settings. Me shows the same
-balance on the profile card, with a Details button.
+No screen shows credits. `lib/plan/ai-allowance.ts` turns a balance into words, such as
+"about 4 short stories or 20 quiz questions", and every screen uses it. It isn't a
+percentage, because `ai_credit_balance.total` drops when a lot is used up.
 
-That section also says when the credits next change (`lib/ai-credits/explainer.ts`): when the next monthly refill comes and when the soonest credits expire, in UTC. `my_credit_schedule()` supplies the dates, so the page never guesses. A part that doesn't apply, such as a refill for an account without a monthly policy, is left out, and the row is hidden when credits are switched off.
+- Settings, **Your plan** (`components/settings/plan-panel.tsx`): the plan, what is left,
+  the free extra, and when more arrives and some runs out, in UTC
+  (`lib/ai-credits/explainer.ts`, from `my_credit_schedule()`).
+- Me: the plan and what is left, with a link to that panel.
+- The public account menu: only the plan's name, looked up when the menu opens so
+  ordinary page loads don't pay for it. It is hidden when `CENTRAL_LLM_API_KEY` isn't set.
+- `/pricing`: what each plan includes. The amounts come from the grant policies
+  (`lib/plan/plan-allowances.ts`), and saving them in admin refreshes the page.
 
 ## Setting it up
 
@@ -245,8 +267,8 @@ migrations with no AI request in flight (the run guard times out at most 310
 seconds after a run starts), so no charge or refund straddles the cutover.
 
 When someone uses AI credits, the terms, their definitions, and any outline the
-person writes are sent to the app's AI provider. The AI credits panel in
-Settings (`components/settings/llm-panel.tsx`) says so. The privacy page names
+person writes are sent to the app's AI provider. The plan panel in
+Settings (`components/settings/plan-panel.tsx`) says so. The privacy page names
 the providers and says the term content needed is sent, but doesn't mention
 outlines. The sign-up page says nothing about AI.
 
@@ -257,16 +279,16 @@ cap in the provider's console as a backstop.
 
 Admins manage AI credits at `/admin/ai/credits`, reached from AI in the admin
 sidebar (see [admin.md](admin.md)). There you can switch AI credits on or off
-and change what new accounts get (starter and monthly credits), the top-up
-amount, and the prices (quiz per question, story base and per term, narration per
+and change what new accounts get (starter and monthly credits), what Pro adds, the
+top-up amount, and the prices (quiz per question, story base and per term, narration per
 1,000 characters). Saving closes the policies and adds new price rows as needed;
 it never rewrites history. Policies kept for accounts that existed at the
 cutover aren't touched by the form.
 
 **Grant** adds a lot to someone's balance by email, with an optional expiry.
 **Reset** restores a person's free allowance: it writes off what is left of
-their starter, monthly, top-up and opening lots and gives them fresh lots from
-the policies that apply to their account. Admin grants and refunds are kept.
+their starter, monthly, Pro, top-up and opening lots, and of earlier resets, and
+gives them fresh lots from the policies that apply to their account. Admin grants and refunds are kept.
 Both keep every record. Turning credits off also hides the Top up button.
 
 If you ever need to work on them directly, use the Supabase SQL editor:
@@ -366,18 +388,15 @@ guard.
 ## Topping up
 
 When someone is out of credits, the quiz, Stories, Listen and Settings screens
-show **Top up credits**. The database only allows it while they have fewer than
+show **Get more for free**. The database only allows it while they have fewer than
 10 credits left (`topup_not_needed` otherwise) and once per UTC day
 (`topup_already_today`). It calls `topUpAiCreditsAction`
 (`app/(private)/app/actions-ai-credits.ts`), which runs
 `my_self_topup_ai_credits()`. That adds a `grant` lot from the self top-up
 policy with the note `self_topup`, writes an audit row (`self_topup_ai_credits`)
-in the same transaction, and returns the new balance. Afterwards the person and
-every admin get an email (`lib/ai-credits/topup-copy.ts`); a failed email never
-fails the top-up.
+in the same transaction, and returns the new balance.
 
-There is no payment. The top-up sits behind this one action so a payment step
-can replace it later without touching the screens.
+The top-up ends when Pro goes on sale.
 
 ## Where things live
 
@@ -389,6 +408,8 @@ can replace it later without touching the screens.
   settings tables.
 - `lib/ai-credits/`: price math (`costs.ts`), the charge wrapper, the database
   calls, and cost recording.
+- `supabase/migrations/20261121100000_pro_access.sql`: who has Pro and what it adds.
+- `lib/plan/`: the member's plan and the words for how much AI is left.
 - `lib/llm/access.ts`: picks credits or unavailable.
 - `lib/llm/central.ts`: reads the app's key from the environment.
 - `app/(private)/app/quiz/actions.ts`, and `app/api/stories/route.ts` with

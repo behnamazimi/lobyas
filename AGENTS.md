@@ -109,8 +109,8 @@ before adding an alert.
 # AI credits
 
 AI Quiz and Stories run on the app's key (`CENTRAL_LLM_API_KEY`), spending
-the user's AI credits. When they run out, the Top up button
-(`topUpAiCreditsAction`) adds credits for free until payments exist. The
+the user's AI credits. When they run out, a button (`topUpAiCreditsAction`)
+adds some for free until Pro goes on sale. The
 resolver is `lib/llm/access.ts`; charging, refunds and cost math are in
 `lib/ai-credits/`; the ledger, balance and admin functions are in
 `supabase/migrations/20261018100000_credit_lots_schema.sql` and
@@ -121,6 +121,15 @@ charged to the person who starts the clip, through a callback
 (`lib/stories/narration-billing.ts`); term narration never touches credits. Read
 [docs/ai-credits.md](docs/ai-credits.md) before changing balances, costs or
 the charge flow.
+
+# Plans (Free and Pro)
+
+Members see a plan, never credits: user-facing copy says what their AI is enough
+for (`describeAllowance` in `lib/plan/ai-allowance.ts`). `pro_access` rows say who
+has Pro, and Pro adds a monthly credit grant; an admin gives it on
+`/admin/people/[id]`. There are no payments yet. Read the Pro section of
+[docs/ai-credits.md](docs/ai-credits.md) and [docs/pro-plan.md](docs/pro-plan.md)
+before adding a trial, a payment provider or a Pro-only feature.
 
 # Admin panel
 

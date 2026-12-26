@@ -1198,6 +1198,55 @@ export type Database = {
           },
         ];
       };
+      pro_access: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          ends_at: string | null;
+          id: number;
+          note: string | null;
+          source: string;
+          starts_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: never;
+          note?: string | null;
+          source: string;
+          starts_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          ends_at?: string | null;
+          id?: never;
+          note?: string | null;
+          source?: string;
+          starts_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pro_access_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pro_access_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       referral_codes: {
         Row: {
           code: string;
@@ -2052,6 +2101,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      _is_pro: { Args: { p_at: string; p_user_id: string }; Returns: boolean };
       _promote_merged_children: { Args: { p_id: string }; Returns: undefined };
       _referral_code_problem: {
         Args: {
@@ -2146,7 +2196,12 @@ export type Database = {
         Returns: Json;
       };
       admin_dismiss_collection_reports: { Args: { p_collection_id: string }; Returns: number };
+      admin_end_pro: { Args: { p_user_id: string }; Returns: undefined };
       admin_fill_definitions: { Args: { p_request_id: string; p_terms: Json }; Returns: Json };
+      admin_give_pro: {
+        Args: { p_ends_at?: string; p_note: string; p_user_id: string };
+        Returns: undefined;
+      };
       admin_grant_ai_credits: {
         Args: { p_amount: number; p_expires_at?: string; p_note: string; p_user_id: string };
         Returns: undefined;
@@ -2232,6 +2287,7 @@ export type Database = {
         Args: {
           p_monthly: number;
           p_narration_per_thousand: number;
+          p_pro?: number;
           p_quiz_per_question: number;
           p_starter: number;
           p_story_base: number;
@@ -2614,6 +2670,13 @@ export type Database = {
       my_mark_tour_chapter_seen: {
         Args: { p_all_chapters: string[]; p_chapter: string };
         Returns: undefined;
+      };
+      my_plan: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          ends_at: string;
+          is_pro: boolean;
+        }[];
       };
       my_progress_state_by_collection: {
         Args: { p_collection_ids: string[] };

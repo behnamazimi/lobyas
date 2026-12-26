@@ -19,8 +19,8 @@ import { ADMIN_NAV_ITEMS, emailInitials } from "@/components/app/account-nav";
 import { AppRouterProvider } from "@/components/app-router-provider";
 import { ReportIssueSheet } from "@/components/issues/report-issue-sheet";
 import { INSTALL_MENU_LABEL, useInstallAction } from "@/components/pwa/install-prompt";
-import { useAiCredits } from "@/hooks/use-ai-credits";
-import { aiCreditsLine, type AiCreditsMenuMode } from "@/lib/ai-credits/menu-line";
+import { usePlan } from "@/hooks/use-plan";
+import { planLine, type PlanMenuMode } from "@/lib/plan/menu-line";
 import { ISSUE_COPY } from "@/lib/issues/copy";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -51,14 +51,14 @@ function MenuIcon({ icon: Icon }: { icon: LucideIcon }) {
 type ProfileMenuProps = {
   email: string;
   isAdmin?: boolean;
-  aiCreditsMode: AiCreditsMenuMode;
+  planMode: PlanMenuMode;
 };
 
-export function ProfileMenu({ email, isAdmin = false, aiCreditsMode }: ProfileMenuProps) {
+export function ProfileMenu({ email, isAdmin = false, planMode }: ProfileMenuProps) {
   const [isBusy, setIsBusy] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const { load: aiCreditsLoad, refresh: refreshAiCredits } = useAiCredits(aiCreditsMode);
-  const creditsLine = aiCreditsLine(aiCreditsMode, aiCreditsLoad);
+  const { load: planLoad, refresh: refreshPlan } = usePlan(planMode);
+  const plan = planLine(planMode, planLoad);
   const initials = emailInitials(email);
   const install = useInstallAction();
 
@@ -77,7 +77,7 @@ export function ProfileMenu({ email, isAdmin = false, aiCreditsMode }: ProfileMe
 
   return (
     <AppRouterProvider>
-      <DropdownMenuTrigger onOpenChange={(open) => open && void refreshAiCredits()}>
+      <DropdownMenuTrigger onOpenChange={(open) => open && void refreshPlan()}>
         <Button
           variant="ghost"
           size="sm"
@@ -103,20 +103,18 @@ export function ProfileMenu({ email, isAdmin = false, aiCreditsMode }: ProfileMe
               {email}
             </p>
           </DropdownMenuLabel>
-          {creditsLine ? (
+          {plan ? (
             <DropdownMenuItem
-              href={creditsLine.pending ? undefined : "/app/settings?tab=ai"}
-              isDisabled={creditsLine.pending}
-              textValue={creditsLine.label}
+              href={plan.pending ? undefined : "/app/settings?tab=ai"}
+              isDisabled={plan.pending}
+              textValue={plan.label}
               className={cn(
                 ITEM_CLASS,
                 "mb-1 bg-quiz-tint text-quiz-text data-focused:bg-quiz-tint",
               )}
             >
               <MenuIcon icon={Sparkles} />
-              <span className={cn("text-sm", creditsLine.tone === "error" && "text-error-text")}>
-                {creditsLine.label}
-              </span>
+              <span className="text-sm">{plan.label}</span>
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuSeparator className={SEPARATOR_CLASS} />

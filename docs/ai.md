@@ -138,7 +138,7 @@ the collection's page (`/admin/collections/[id]`) and continued by a cron job; s
 
 ## Cost levers
 
-- Credits: starter and monthly credits, the top-up, and per-feature prices (`/admin/ai/credits`).
+- Credits: starter, monthly and Pro credits, the top-up, and per-feature prices (`/admin/ai/credits`).
 - Per-feature switch, access mode and daily cap (admin pages).
 - Narration caps are counted in provider calls (`ai_usage_events`), and a clip
   that already exists costs nothing. A story clip also costs credits to the

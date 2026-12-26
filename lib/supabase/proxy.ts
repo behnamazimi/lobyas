@@ -41,6 +41,7 @@ const PUBLIC_PATH_PREFIXES = [
   "/how-terms-work",
   "/about",
   "/features",
+  "/pricing",
   "/privacy",
   "/terms",
   "/contact",

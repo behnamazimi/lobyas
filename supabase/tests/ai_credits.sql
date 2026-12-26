@@ -274,6 +274,9 @@ begin
   select min(accounts_created_from) into v_cut from public.credit_grant_policies
     where source = 'starter';
   update public.users set created_at = v_cut - interval '1 day' where id = u1;
+  -- Their own monthly policy starts the month after the cutover; keep it ahead of today.
+  update public.credit_grant_policies set effective_from = now() + interval '1 day'
+  where source = 'monthly' and accounts_created_to is not null;
 
   assert pg_temp.remaining(u1) = 0,
     'an existing account gets no new starter, and no monthly grant until its opening lots say so';

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnalyticsIdentity } from "@/components/pwa/analytics-identity";
 import { SiteHeader } from "@/components/site-header";
-import type { AiCreditsMenuMode } from "@/lib/ai-credits/menu-line";
+import type { PlanMenuMode } from "@/lib/plan/menu-line";
 import { isSignedIn, onAuthChange } from "@/lib/auth/auth-state";
 import { EMPTY_STREAK } from "@/lib/streak/status";
 
@@ -12,7 +12,7 @@ type Profile = {
   id: string;
   email: string | null;
   isAdmin: boolean;
-  aiCreditsMode: AiCreditsMenuMode;
+  planMode: PlanMenuMode;
 };
 
 async function fetchProfile(): Promise<Profile | null> {
@@ -65,7 +65,7 @@ export function VisitorHeader({ initialIsDark }: { initialIsDark: boolean }) {
         isAdmin={profile?.isAdmin ?? false}
         cachedPage
         streak={EMPTY_STREAK}
-        aiCreditsMode={profile?.aiCreditsMode ?? "hidden"}
+        planMode={profile?.planMode ?? "hidden"}
       />
     </>
   );
