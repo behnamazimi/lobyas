@@ -1,9 +1,11 @@
 import { Check } from "lucide-react";
 import { pageContainerClass } from "@/components/page-container";
+import { ProInterest } from "@/components/pricing/pro-interest";
 import { ClosingCta } from "@/components/public/closing-cta";
 import { SectionHeading } from "@/components/public/section-heading";
 import type { PlanAllowances } from "@/lib/plan/plan-allowances";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 const QUESTIONS: { question: string; answer: string }[] = [
   {
@@ -27,7 +29,17 @@ function monthlyAi(label: string, allowance: string | null): string {
   return allowance ? `${label}: ${allowance}` : label;
 }
 
-function PlanCard({ name, price, features }: { name: string; price: string; features: string[] }) {
+function PlanCard({
+  name,
+  price,
+  features,
+  action,
+}: {
+  name: string;
+  price: ReactNode;
+  features: string[];
+  action?: ReactNode;
+}) {
   return (
     <section className="card border border-base-300 bg-base-100">
       <div className="card-body gap-5 p-6 sm:p-8">
@@ -47,6 +59,7 @@ function PlanCard({ name, price, features }: { name: string; price: string; feat
             </li>
           ))}
         </ul>
+        {action}
       </div>
     </section>
   );
@@ -59,7 +72,7 @@ export function PricingPage({ allowances }: { allowances: PlanAllowances }) {
         Plans
       </h1>
       <p className="mt-6 m-0 max-w-[44ch] text-lg leading-relaxed text-base-content/85">
-        Studying is free. Pro adds more AI.
+        Studying is free. Pro gets you ready by a date, with more AI.
       </p>
 
       <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -75,8 +88,21 @@ export function PricingPage({ allowances }: { allowances: PlanAllowances }) {
         />
         <PlanCard
           name="Pro"
-          price="Not on sale yet"
-          features={["Everything in Free", monthlyAi("Much more AI every month", allowances.pro)]}
+          price={
+            <>
+              {/* The phone apps can't show a price for something they don't sell. */}
+              <span className="native-app:hidden">
+                Planned price: €6.99 a month or €49.99 a year, VAT included.{" "}
+              </span>
+              Not on sale yet.
+            </>
+          }
+          features={[
+            "Everything in Free",
+            "Be ready by a date: pick a day, and your daily goals adjust to get you there",
+            monthlyAi("Much more AI every month", allowances.pro),
+          ]}
+          action={<ProInterest />}
         />
       </div>
 

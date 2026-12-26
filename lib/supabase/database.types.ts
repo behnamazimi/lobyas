@@ -524,9 +524,11 @@ export type Database = {
           celebrated_on: string | null;
           celebrated_tiers: string[];
           collection_id: string;
+          planned_on: string | null;
           quiz_goal: number | null;
           read_goal: number | null;
           review_goal: number | null;
+          target_date: string | null;
           updated_at: string;
           user_id: string;
         };
@@ -535,9 +537,11 @@ export type Database = {
           celebrated_on?: string | null;
           celebrated_tiers?: string[];
           collection_id: string;
+          planned_on?: string | null;
           quiz_goal?: number | null;
           read_goal?: number | null;
           review_goal?: number | null;
+          target_date?: string | null;
           updated_at?: string;
           user_id: string;
         };
@@ -545,9 +549,11 @@ export type Database = {
           celebrated_on?: string | null;
           celebrated_tiers?: string[];
           collection_id?: string;
+          planned_on?: string | null;
           quiz_goal?: number | null;
           read_goal?: number | null;
           review_goal?: number | null;
+          target_date?: string | null;
           updated_at?: string;
           user_id?: string;
         };
@@ -1812,6 +1818,7 @@ export type Database = {
           last_active_date: string | null;
           longest_streak: number;
           new_collection_goals: Json | null;
+          pro_interest_at: string | null;
           promo_dismissed: NonNullable<Json>;
           promo_seen: string[];
           read_hide_question: boolean;
@@ -1852,6 +1859,7 @@ export type Database = {
           last_active_date?: string | null;
           longest_streak?: number;
           new_collection_goals?: Json | null;
+          pro_interest_at?: string | null;
           promo_dismissed?: NonNullable<Json>;
           promo_seen?: string[];
           read_hide_question?: boolean;
@@ -1891,6 +1899,7 @@ export type Database = {
           last_active_date?: string | null;
           longest_streak?: number;
           new_collection_goals?: Json | null;
+          pro_interest_at?: string | null;
           promo_dismissed?: NonNullable<Json>;
           promo_seen?: string[];
           read_hide_question?: boolean;
@@ -2579,12 +2588,14 @@ export type Database = {
         Args: { p_collection_id?: string };
         Returns: {
           celebrated: string[];
+          pace_due: boolean;
           quiz_goal: number;
           quizzed_count: number;
           read_count: number;
           read_goal: number;
           review_goal: number;
           reviewed_count: number;
+          target_date: string;
           today: string;
         }[];
       };
@@ -2747,6 +2758,10 @@ export type Database = {
       my_set_collection_love: {
         Args: { p_collection_id: string; p_loved: boolean };
         Returns: number;
+      };
+      my_set_goal_date: {
+        Args: { p_collection_id: string; p_date: string; p_expected_date?: string; p_goals?: Json };
+        Returns: boolean;
       };
       my_set_request_notify: { Args: { p_id: string; p_notify: boolean }; Returns: undefined };
       my_set_term_marked_known: {

@@ -73,6 +73,38 @@ test.describe("Public pages", () => {
     await expect(page.getByText(/Much more AI every month: about \d+ short stories/)).toBeVisible();
   });
 
+  test("a visitor can log in to hear about Pro", async ({ page }) => {
+    await page.goto("/pricing");
+    await expect(page.getByText(/Planned price: €6.99 a month/)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Log in to hear when it's ready" }),
+    ).toHaveAttribute("href", "/login?next=%2Fpricing");
+  });
+
+  test("a member asks to hear when Pro is ready", async ({ page, user }) => {
+    await gotoReady(page, "/pricing");
+    await page.getByRole("button", { name: "Tell me when it's ready" }).click();
+    await expect(page.getByText("We'll email you once, when Pro is ready.")).toBeVisible();
+    const [row] = await sql<{ asked: boolean }>(
+      "select pro_interest_at is not null as asked from public.user_settings where user_id = $1",
+      [user.id],
+    );
+    expect(row?.asked).toBe(true);
+  });
+
+  test("the phone apps show no price or way to ask for Pro", async ({ browser }) => {
+    const context = await browser.newContext({
+      baseURL: APP_URL,
+      userAgent: "Mozilla/5.0 Chrome/140.0.0.0 LobyasApp/ios/1.2.0",
+    });
+    const page = await context.newPage();
+    await page.goto("/pricing");
+    await expect(page.getByText("Not on sale yet.")).toBeVisible();
+    await expect(page.getByText(/Planned price/)).toBeHidden();
+    await expect(page.getByRole("link", { name: "Log in to hear when it's ready" })).toBeHidden();
+    await context.close();
+  });
+
   test("a signed-in member adds a public collection to their library", async ({ page, user }) => {
     await gotoReady(page, "/collections/standup");
     await page
