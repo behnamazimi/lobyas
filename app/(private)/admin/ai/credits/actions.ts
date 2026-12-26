@@ -2,8 +2,6 @@
 
 import { AdminError } from "@/lib/admin/admin-error";
 import { runAdminAction } from "@/lib/admin/action";
-import { writeAudit } from "@/lib/admin/audit";
-import { exactEmailPattern } from "@/lib/admin/email-lookup";
 import {
   creditSettingsSchema,
   grantCreditsSchema,
@@ -18,31 +16,13 @@ const REVALIDATE = {
 /** The public plans page says how much AI each plan includes. */
 const REVALIDATE_WITH_PLANS_PAGE = { revalidate: [...REVALIDATE.revalidate, PRICING_PATH] };
 
-export async function setAiCreditsEnabled(value: boolean) {
-  return runAdminAction(async ({ supabase }) => {
-    const { error } = await supabase
-      .from("ai_credit_settings")
-      .update({ enabled: value })
-      .eq("id", true);
-    if (error) throw error;
-
-    await writeAudit(supabase, {
-      action: "app.ai_credits_enabled",
-      targetType: "settings",
-      targetId: "ai_credits",
-      details: { enabled: value },
-    });
-  }, REVALIDATE_WITH_PLANS_PAGE);
-}
-
 export async function saveAiCreditSettings(input: CreditSettingsInput) {
   return runAdminAction(async ({ supabase }) => {
     const parsed = creditSettingsSchema.safeParse(input);
     if (!parsed.success) throw new AdminError("Check the numbers and try again.");
 
     const { error } = await supabase.rpc("admin_set_ai_credit_settings", {
-      p_starter: parsed.data.defaultAllowance,
-      p_monthly: parsed.data.monthlyRefill,
+      p_free: parsed.data.freeMonthly,
       p_pro: parsed.data.proMonthly,
       p_topup: parsed.data.selfTopupAmount,
       p_quiz_per_question: parsed.data.quizCreditsPerQuestion,
@@ -55,7 +35,7 @@ export async function saveAiCreditSettings(input: CreditSettingsInput) {
 }
 
 export async function grantAiCredits(input: {
-  email: string;
+  userId: string;
   amount: number;
   note?: string;
   expiresOn?: string;
@@ -66,16 +46,8 @@ export async function grantAiCredits(input: {
       throw new AdminError(parsed.error.issues[0]?.message ?? "Check the details.");
     }
 
-    const { data: account, error: lookupError } = await supabase
-      .from("users")
-      .select("id")
-      .ilike("email", exactEmailPattern(parsed.data.email))
-      .maybeSingle();
-    if (lookupError) throw lookupError;
-    if (!account) throw new AdminError("No account found for that email.");
-
     const { error } = await supabase.rpc("admin_grant_ai_credits", {
-      p_user_id: account.id,
+      p_user_id: parsed.data.userId,
       p_amount: parsed.data.amount,
       p_note: parsed.data.note ?? "",
       ...(parsed.data.expiresOn ? { p_expires_at: `${parsed.data.expiresOn}T23:59:59Z` } : {}),

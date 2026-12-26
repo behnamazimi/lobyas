@@ -37,8 +37,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Leave exactly 10 credits: 50 starter + 20 monthly - 60 spent.
-"${PSQL[@]}" -c "select public.reserve_ai_credits('$USER_ID', 'quiz', 60)" >/dev/null
+# Leave exactly 10 credits: this month's 40 - 30 spent.
+"${PSQL[@]}" -c "select public.reserve_ai_credits('$USER_ID', 'quiz', 30)" >/dev/null
 
 # The first session holds its transaction open so the second must wait on the lock.
 "${PSQL[@]}" > "$OUT_A" <<SQL &
@@ -75,8 +75,8 @@ sleep 0.5
 wait "$PID_A"
 GRANTS="$("${PSQL[@]}" -c "select count(*) from public.ai_credit_ledger where user_id = '$USER_B' and kind = 'grant'")"
 REMAINING="$("${PSQL[@]}" -c "select remaining from public.ai_credit_balance('$USER_B')")"
-if [ "$GRANTS" != "2" ] || [ "$REMAINING" != "68" ]; then
-  echo "FAIL: expected 2 grants and 68 credits left, got grants=$GRANTS remaining=$REMAINING" >&2
+if [ "$GRANTS" != "1" ] || [ "$REMAINING" != "38" ]; then
+  echo "FAIL: expected 1 grant and 38 credits left, got grants=$GRANTS remaining=$REMAINING" >&2
   exit 1
 fi
 echo "ai_credits_concurrency.sh: ok (A=$RESULT_A, B=$RESULT_B, grants=$GRANTS, remaining=$REMAINING)"

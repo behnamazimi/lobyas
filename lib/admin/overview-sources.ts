@@ -41,16 +41,6 @@ export async function readRequestsAttention(client: Client) {
   return readRequestAttention(client);
 }
 
-export async function readCreditsEnabled(client: Client): Promise<boolean> {
-  const { data, error } = await client
-    .from("ai_credit_settings")
-    .select("enabled")
-    .eq("id", true)
-    .single();
-  if (error) throw error;
-  return data.enabled;
-}
-
 export async function readFeaturesOff(client: Client): Promise<FeatureId[]> {
   const { data, error } = await client.from("ai_feature_settings").select("feature, enabled");
   if (error) throw error;

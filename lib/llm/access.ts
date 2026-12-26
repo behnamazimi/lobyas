@@ -19,14 +19,14 @@ type CreditsOrNone =
   | { kind: "credits"; central: CentralLlmConfig; state: CreditState }
   | { kind: "unavailable"; reason: "none" | "exhausted"; topUp?: TopUpState };
 
-/** The app's key, paid with credits. Off when the key isn't set up,
- *  the switch is off, or the balance is empty. */
+/** The app's key, paid with credits. Off when the key isn't set up
+ *  or the balance is empty. */
 async function resolveCredits(client: Client): Promise<CreditsOrNone> {
   const central = getCentralLlmConfig();
   if (!central) return { kind: "unavailable", reason: "none" };
 
   const state = await getMyCreditState(client);
-  if (!state || !state.enabled) return { kind: "unavailable", reason: "none" };
+  if (!state) return { kind: "unavailable", reason: "none" };
   if (state.remaining <= 0) {
     return { kind: "unavailable", reason: "exhausted", topUp: state.topUp };
   }

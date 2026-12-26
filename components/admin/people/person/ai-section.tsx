@@ -19,7 +19,7 @@ export function AiSection({ person }: { person: AdminPerson }) {
           {person.credits
             ? `${person.credits.remaining} of ${person.credits.total} left. `
             : "Couldn't read their balance. "}
-          Grants add to it; a reset gives back the full allowance.
+          Extra credits never expire unless you pick a day. A reset gives this month's amount back.
         </p>
         <GrantForm person={person} />
         <div>
@@ -43,7 +43,7 @@ export function AiSection({ person }: { person: AdminPerson }) {
         isOpen={resetting}
         onOpenChange={setResetting}
         title="Reset usage?"
-        description={`${person.email} gets their full allowance back, from now on. Their history stays on record, and credits you granted are kept.`}
+        description={`${person.email} gets this month's full amount back. Their history stays on record, and credits you granted are kept. Unused top-ups are removed.`}
         confirmLabel="Reset usage"
         onConfirm={() =>
           void run(() => resetAiCredits(person.id), { successMessage: "Usage reset." })

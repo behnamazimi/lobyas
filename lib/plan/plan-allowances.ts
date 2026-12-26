@@ -17,10 +17,9 @@ export async function getPlanAllowances(
     getAiCreditSettingsForAdmin(service),
     getCreditCosts(service),
   ]);
-  if (!settings.enabled) return { free: null, pro: null };
 
   return {
-    free: describeAllowance(settings.monthlyRefill, costs),
-    pro: describeAllowance(settings.monthlyRefill + settings.proMonthly, costs),
+    free: describeAllowance(settings.freeMonthly, costs),
+    pro: describeAllowance(settings.proMonthly, costs),
   };
 }

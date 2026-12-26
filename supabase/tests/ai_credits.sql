@@ -33,13 +33,18 @@ begin
 end;
 $$;
 
+-- Fixed grants, so these checks don't follow the plans' real amounts: 50 credits once
+-- that never lapse, and 20 a month.
+update public.credit_grant_policies set accounts_created_to = null where source = 'starter';
+select public._credit_policy_set_amount('monthly', 20);
+
 -- Balance, settle and the free tier.
 do $$
 declare
   u1 uuid := pg_temp.make_user('t1@example.test');
   r record;
 begin
-  -- New accounts: 50 starter + 20 monthly, shown without writing anything.
+  -- 50 starter + 20 monthly, shown without writing anything.
   assert pg_temp.remaining(u1) = 70, 'fresh balance should be 70';
   assert (select total from public.ai_credit_balance(u1)) = 70, 'total should be 70';
   assert (select count(*) from public.ai_credit_ledger where user_id = u1) = 0,
@@ -265,25 +270,6 @@ begin
 end;
 $$;
 
--- Accounts that existed at the cutover keep their own terms.
-do $$
-declare
-  u1 uuid := pg_temp.make_user('old1@example.test');
-  v_cut timestamptz;
-begin
-  select min(accounts_created_from) into v_cut from public.credit_grant_policies
-    where source = 'starter';
-  update public.users set created_at = v_cut - interval '1 day' where id = u1;
-  -- Their own monthly policy starts the month after the cutover; keep it ahead of today.
-  update public.credit_grant_policies set effective_from = now() + interval '1 day'
-  where source = 'monthly' and accounts_created_to is not null;
-
-  assert pg_temp.remaining(u1) = 0,
-    'an existing account gets no new starter, and no monthly grant until its opening lots say so';
-  assert not exists (select 1 from public.ai_credit_ledger where user_id = u1), 'nothing written';
-end;
-$$;
-
 -- The ledger is insert-only.
 do $$
 declare
@@ -321,7 +307,7 @@ begin
 end;
 $$;
 
--- Reset restores the free allowance and keeps admin grants.
+-- Reset gives the month's amount back and leaves everything that isn't monthly alone.
 do $$
 declare
   u1 uuid := pg_temp.make_user('r1@example.test');
@@ -329,18 +315,18 @@ declare
   admin_id uuid := pg_temp.make_user('r-admin@example.test', true);
   v_spend bigint;
 begin
-  perform public.reserve_ai_credits(u1, 'quiz', 40);
+  perform public.reserve_ai_credits(u1, 'quiz', 5);
   perform pg_temp.act_as(admin_id);
   perform public.admin_grant_ai_credits(u1, 25, 'test');
   perform public.admin_reset_ai_credits(u1, 'test');
+  perform public.admin_reset_ai_credits(u1, 'test');
   execute 'reset role';
-  assert pg_temp.remaining(u1) = 70 + 25, 'reset gives back the allowance and keeps the grant';
+  assert pg_temp.remaining(u1) = 70 + 25, 'reset gives back the month and keeps the starter credits and the grant';
   assert (select count(*) from public.ai_credit_ledger
-          where user_id = u1 and kind = 'expire' and reason = 'reset') >= 1, 'lots were written off';
-  assert (select count(*) from public.ai_credit_ledger where user_id = u1 and source = 'reset') = 2,
-    'starter and monthly lots were granted fresh';
+          where user_id = u1 and kind = 'expire' and reason = 'reset') = 2,
+    'each reset wrote off the monthly lot it replaced';
   assert (select count(*) from public.admin_audit_log
-          where action = 'reset_ai_credits' and target_id = u1::text) = 1, 'audited';
+          where action = 'reset_ai_credits' and target_id = u1::text) = 2, 'audited';
 
   -- Refunding a spend whose lots a reset wrote off does not undo the reset.
   select ledger_id into v_spend from public.reserve_ai_credits(u2, 'quiz', 5);
@@ -583,7 +569,7 @@ begin
   select count(*) into n_prices from public.credit_prices where feature = 'story';
 
   perform pg_temp.act_as(admin_id);
-  perform public.admin_set_ai_credit_settings(100, 20, 30, 1, 3, 0.5, 7.5);
+  perform public.admin_set_ai_credit_settings(100, 700, 30, 1, 3, 0.5, 7.5);
   execute 'reset role';
 
   assert (select count(*) from public.credit_prices where feature = 'story') = n_prices + 1,
@@ -592,11 +578,11 @@ begin
     'an unchanged price adds nothing';
   assert (select credits from public.ai_credit_price('story', 6, clock_timestamp())) = 6, 'new story price: 3 + 0.5 x 6';
   assert (select amount from public.credit_grant_policies
-          where source = 'starter' and effective_to is null) = 100, 'new starter amount';
+          where source = 'monthly' and effective_to is null) = 100, 'new Free amount';
 
   perform public.reserve_ai_credits(u1, 'quiz', 1);
-  assert (select amount from public.ai_credit_ledger where user_id = u1 and source = 'starter') = 100,
-    'a new account gets the new starter amount';
+  assert (select amount from public.ai_credit_ledger where user_id = u1 and source = 'monthly') = 100,
+    'a new account gets the new Free amount';
   assert (select count(*) from public.admin_audit_log where action = 'set_ai_credit_settings') >= 1, 'audited';
 
   -- Old spends keep the price row that priced them.

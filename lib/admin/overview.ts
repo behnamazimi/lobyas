@@ -6,7 +6,6 @@ import { AI_FEATURE_META } from "./ai-features";
 import { recentAudit, type AuditRow } from "./audit-query";
 import { FEATURE_IDS, type FeatureId } from "@/lib/ai/registry";
 import {
-  readCreditsEnabled,
   readFeaturesOff,
   readNewIssues,
   readReportedCollections,
@@ -43,7 +42,6 @@ export type OverviewInput = {
   /** Collection requests waiting to be accepted, and past their estimate. */
   requests: { waiting: number; overdue: number } | null;
   credits: AiCreditSummary | null;
-  creditsEnabled: boolean | null;
   /** Features whose switch is off. */
   featuresOff: FeatureId[] | null;
   /** Set when the narration sync is stalled or the cron job has gone quiet. */
@@ -96,25 +94,13 @@ function creditItems(input: OverviewInput): AttentionItem[] {
     });
   }
 
-  if (input.creditsEnabled === null) {
-    items.push(unreadable("credits-switch", "the AI credits switch"));
-  } else if (!input.creditsEnabled) {
-    items.push({
-      id: "credits-off",
-      tone: "warning",
-      title: "AI credits are switched off",
-      detail: "Nobody can use AI quizzes and Stories, and the Top up button is hidden.",
-      href: "/admin/ai/credits",
-    });
-  }
-
   if (credits && credits.usersExhausted > 0) {
     const count = credits.usersExhausted;
     items.push({
       id: "exhausted",
       tone: "info",
       title: `${count} ${count === 1 ? "person has" : "people have"} run out of AI credits`,
-      detail: "Grant more credits if that's not what you want.",
+      detail: "Open a person to give them extra credits.",
       href: "/admin/ai/credits",
     });
   }
@@ -227,31 +213,20 @@ function settled<T>(label: string, result: PromiseSettledResult<T>): T | null {
 
 /** One failing source never fails the page: it shows as unknown. */
 export async function loadAdminOverview(client: Client): Promise<AdminOverview> {
-  const [
-    credits,
-    creditsEnabled,
-    waitlist,
-    reported,
-    newIssues,
-    requests,
-    featuresOff,
-    syncNote,
-    recent,
-  ] = await Promise.allSettled([
-    getAiCreditSummaryForAdmin(client),
-    readCreditsEnabled(client),
-    readWaitlistPending(client),
-    readReportedCollections(client),
-    readNewIssues(client),
-    readRequestsAttention(client),
-    readFeaturesOff(client),
-    readSyncNote(client),
-    recentAudit(client, 8),
-  ]);
+  const [credits, waitlist, reported, newIssues, requests, featuresOff, syncNote, recent] =
+    await Promise.allSettled([
+      getAiCreditSummaryForAdmin(client),
+      readWaitlistPending(client),
+      readReportedCollections(client),
+      readNewIssues(client),
+      readRequestsAttention(client),
+      readFeaturesOff(client),
+      readSyncNote(client),
+      recentAudit(client, 8),
+    ]);
 
   const input: OverviewInput = {
     credits: settled("AI credit numbers", credits),
-    creditsEnabled: settled("the credits switch", creditsEnabled),
     waitlistPending: settled("the waitlist", waitlist),
     reported: settled("collection reports", reported),
     newIssues: settled("issue reports", newIssues),

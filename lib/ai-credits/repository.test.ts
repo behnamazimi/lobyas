@@ -50,7 +50,6 @@ const seeded = [row("quiz", 0, 1), row("story", 2, 0.5), row("narration_story", 
 describe("getMyCreditState", () => {
   it("takes the prices from the price rows", async () => {
     expect(await getMyCreditState(client(seeded))).toEqual({
-      enabled: true,
       remaining: 40,
       costs: testCosts,
       topUp: { available: true },

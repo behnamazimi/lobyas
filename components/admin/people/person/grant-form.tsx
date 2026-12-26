@@ -5,14 +5,15 @@ import { grantAiCredits } from "@/app/(private)/admin/ai/credits/actions";
 import { useAdminAction } from "@/hooks/use-admin-action";
 import type { AdminPerson } from "@/lib/admin/people/person";
 
-export function GrantForm({ person }: { person: Pick<AdminPerson, "email"> }) {
+export function GrantForm({ person }: { person: Pick<AdminPerson, "id"> }) {
   const [amount, setAmount] = useState("25");
   const [note, setNote] = useState("");
+  const [expiresOn, setExpiresOn] = useState("");
   const { run, isPending, error } = useAdminAction();
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    void run(() => grantAiCredits({ email: person.email, amount: Number(amount), note }), {
+    void run(() => grantAiCredits({ userId: person.id, amount: Number(amount), note, expiresOn }), {
       onSuccess: () => setNote(""),
       successMessage: "Credits granted.",
     });
@@ -29,6 +30,16 @@ export function GrantForm({ person }: { person: Pick<AdminPerson, "email"> }) {
           className="input input-bordered w-28"
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm">Expires on (optional)</span>
+        <input
+          type="date"
+          className="input input-bordered"
+          min={new Date().toISOString().slice(0, 10)}
+          value={expiresOn}
+          onChange={(event) => setExpiresOn(event.target.value)}
         />
       </label>
       <label className="flex min-w-40 flex-1 flex-col gap-1">
