@@ -32,7 +32,7 @@ export async function setAiCreditsEnabled(value: boolean) {
       targetId: "ai_credits",
       details: { enabled: value },
     });
-  }, REVALIDATE);
+  }, REVALIDATE_WITH_PLANS_PAGE);
 }
 
 export async function saveAiCreditSettings(input: CreditSettingsInput) {

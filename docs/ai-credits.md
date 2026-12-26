@@ -144,10 +144,10 @@ has Pro while any row is current (`_is_pro`), so rows can overlap. Members read
 their plan through `my_plan()` (`lib/plan/plan.ts`), never the table, because rows
 hold the admin's note.
 
-`_ai_credit_due_grants` only gives the `pro` policy to people who have Pro at that
-moment, so no job is needed when it starts or ends. Someone who gets Pro halfway
-through a month gets the full amount at once. When Pro ends, the credits already
-given last until the end of the month.
+`_ai_credit_due_grants` gives the `pro` policy to people who had Pro at any point
+in the current month (`_had_pro_this_month`), so no job is needed when it starts or
+ends. Someone who gets Pro halfway through a month gets the full amount at once, and
+when Pro ends that month's credits last until the end of the month, used or not.
 
 The plan for trials, payments and Pro-only features is in
 [pro-plan.md](pro-plan.md).
@@ -289,7 +289,7 @@ cutover aren't touched by the form.
 **Reset** restores a person's free allowance: it writes off what is left of
 their starter, monthly, Pro, top-up and opening lots, and of earlier resets, and
 gives them fresh lots from the policies that apply to their account. Admin grants and refunds are kept.
-Both keep every record. Turning credits off also hides the Top up button.
+Both keep every record. Turning credits off also hides the free extra.
 
 If you ever need to work on them directly, use the Supabase SQL editor:
 

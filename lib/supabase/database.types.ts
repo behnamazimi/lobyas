@@ -2086,6 +2086,7 @@ export type Database = {
         Args: { p_base: number; p_feature: string; p_per_unit: number };
         Returns: undefined;
       };
+      _had_pro_this_month: { Args: { p_at: string; p_user_id: string }; Returns: boolean };
       _import_terms_for: {
         Args: {
           p_destination: Json;

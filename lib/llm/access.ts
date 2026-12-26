@@ -47,7 +47,6 @@ export async function getAiAccessView(client: Client): Promise<AiAccessView> {
     kind: "credits",
     providerLabel: LLM_PROVIDER_LABELS[credits.central.provider],
     remaining: credits.state.remaining,
-    total: credits.state.total,
     costs: credits.state.costs,
     topUp: credits.state.topUp,
   };

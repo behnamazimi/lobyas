@@ -57,7 +57,7 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
     layout: "cards",
     id: "ai-and-cost",
     title: "Free and Pro",
-    lead: "Studying is free. AI quizzes and Stories have a monthly amount, and Pro has much more.",
+    lead: "Studying is free. AI quizzes and Stories have a monthly amount. Pro has much more, and isn't on sale yet.",
     items: [
       {
         icon: "star",

@@ -103,7 +103,8 @@ begin
   if not found then
     raise exception 'That account no longer exists.' using errcode = 'AD001';
   end if;
-  if public._is_pro(p_user_id, now()) then
+  -- Not now(): that is when the transaction began, before it waited for the lock.
+  if public._is_pro(p_user_id, clock_timestamp()) then
     raise exception 'They already have Pro.' using errcode = 'AD001';
   end if;
 
@@ -164,8 +165,32 @@ alter table public.credit_grant_policies
 
 insert into public.credit_grant_policies (source, amount, cadence, expiry_kind)
 values ('pro', 600, 'monthly', 'month_end');
+comment on table public.credit_grant_policies is 'Rules for automatic credit grants (starter, monthly, pro, self top-up): amount, cadence, expiry and which accounts they apply to. Closed by effective_to, never edited.';
 
--- Only people who have Pro at that moment are due the 'pro' grant.
+-- Whether someone had Pro at any point in p_at's UTC month, up to p_at. Credits
+-- are only written on first use, so the month's amount has to outlast Pro itself.
+create function public._had_pro_this_month(p_user_id uuid, p_at timestamptz)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.pro_access a
+    where a.user_id = p_user_id
+      and a.starts_at <= p_at
+      and (
+        a.ends_at is null
+        or a.ends_at > date_trunc('month', p_at at time zone 'utc') at time zone 'utc'
+      )
+  )
+$$;
+
+revoke all on function public._had_pro_this_month(uuid, timestamptz) from public, anon, authenticated;
+
+-- The 'pro' grant is only for people who had Pro this month.
 create or replace function public._ai_credit_due_grants(p_user_id uuid, p_at timestamptz)
 returns table(policy_id bigint, source text, amount integer, period_key text, expires_at timestamptz)
 language sql
@@ -193,7 +218,7 @@ as $$
     end as k
   ) pk
   where not p.on_request
-    and (p.source <> 'pro' or public._is_pro(p_user_id, p_at))
+    and (p.source <> 'pro' or public._had_pro_this_month(p_user_id, p_at))
     and p.effective_from <= p_at
     and (p.effective_to is null or p.effective_to > p_at)
     and (p.accounts_created_from is null or u.created_at >= p.accounts_created_from)
@@ -305,7 +330,7 @@ begin
   join public.users u on u.id = p_user_id
   where not p.on_request
     and p.source in ('starter', 'monthly', 'pro')
-    and (p.source <> 'pro' or public._is_pro(p_user_id, v_now))
+    and (p.source <> 'pro' or public._had_pro_this_month(p_user_id, v_now))
     and p.effective_from <= v_now
     and (p.effective_to is null or p.effective_to > v_now)
     and (p.accounts_created_from is null or u.created_at >= p.accounts_created_from)

@@ -14,7 +14,7 @@ const QUESTIONS: { question: string; answer: string }[] = [
   {
     question: "What if I use it all?",
     answer:
-      "Everything else keeps working. More AI arrives on the first of the month, and what you didn't use that month doesn't carry over.",
+      "Everything else keeps working. More AI arrives on the first of the month. What's left of the monthly amount doesn't carry over.",
   },
   {
     question: "What if I stop having Pro?",

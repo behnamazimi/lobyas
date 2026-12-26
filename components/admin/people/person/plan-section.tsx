@@ -63,7 +63,8 @@ function GiveProForm({ person }: { person: PlanPerson }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-2">
       <p className="m-0 w-full text-sm text-base-content/65">
-        On Free. Giving Pro adds this month&apos;s Pro credits straight away.
+        On Free. Giving Pro adds this month&apos;s Pro credits, unless they already got them this
+        month.
       </p>
       <label className="flex flex-col gap-1">
         <span className="text-sm">Ends on (optional)</span>

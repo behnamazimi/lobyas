@@ -53,7 +53,7 @@ function featureRow(overrides: Record<string, unknown>) {
 const resolve = () => resolveAiAccess(client, client, "u1", "quiz");
 
 function state(remaining: number, enabled = true) {
-  return { enabled, total: 130, remaining, costs };
+  return { enabled, remaining, costs };
 }
 
 beforeEach(() => {
@@ -155,7 +155,6 @@ describe("getAiAccessView", () => {
       kind: "credits",
       providerLabel: "Google",
       remaining: 50,
-      total: 130,
       costs,
     });
     expect(JSON.stringify(view)).not.toContain("central-key");

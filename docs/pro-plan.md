@@ -78,8 +78,9 @@ a cancelled gift during a paid period, needs no special case.
 - Allow `pro` and `trial` in the two `source` checks (ledger and
   `credit_grant_policies`), and add two policies: `pro` (600, monthly, ends at month
   end) and `trial` (150, once, on request, 14 days).
-- `_ai_credit_due_grants`: skip the `pro` policy unless the person has a current row
-  that isn't a trial. No scheduled job is needed. `pro` must be its own source: the
+- `_ai_credit_due_grants`: skip the `pro` policy unless the person had a row this month
+  that isn't a trial. Checking only for a current row would take back credits they
+  hadn't used yet. No scheduled job is needed. `pro` must be its own source: the
   unique key is person + source + period, so reusing `monthly` would give nothing to
   someone who gets Pro mid-month.
 - The trial has its own source for the same reason. If it used `pro`, someone who used
