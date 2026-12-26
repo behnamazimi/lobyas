@@ -34,8 +34,7 @@ type PriceRow = {
 const policies: PolicyRow[] = [
   { id: 3, source: "self_topup", amount: 30, effective_to: null },
   { id: 4, source: "pro", amount: 600, effective_to: null },
-  { id: 2, source: "monthly", amount: 20, effective_to: null },
-  { id: 1, source: "starter", amount: 50, effective_to: null },
+  { id: 2, source: "monthly", amount: 40, effective_to: null },
 ];
 
 function settingsClient(prices: PriceRow[], policyRows: PolicyRow[] = policies) {
@@ -45,14 +44,7 @@ function settingsClient(prices: PriceRow[], policyRows: PolicyRow[] = policies) 
   });
   return {
     from: (table: string) => ({
-      select: () =>
-        table === "ai_credit_settings"
-          ? {
-              eq: () => ({
-                single: () => Promise.resolve({ data: { enabled: true }, error: null }),
-              }),
-            }
-          : chain(table === "credit_grant_policies" ? policyRows : prices),
+      select: () => chain(table === "credit_grant_policies" ? policyRows : prices),
     }),
   } as unknown as Client;
 }
@@ -64,12 +56,10 @@ const prices: PriceRow[] = [
 ];
 
 describe("getAiCreditSettingsForAdmin", () => {
-  it("maps the policies in effect for new accounts and the price rows", async () => {
+  it("maps each plan's whole monthly amount and the price rows", async () => {
     expect(await getAiCreditSettingsForAdmin(settingsClient(prices))).toEqual({
-      enabled: true,
-      defaultAllowance: 50,
-      monthlyRefill: 20,
-      proMonthly: 600,
+      freeMonthly: 40,
+      proMonthly: 640,
       selfTopupAmount: 30,
       quizCreditsPerQuestion: 1,
       storyBaseCredits: 2,
@@ -78,12 +68,13 @@ describe("getAiCreditSettingsForAdmin", () => {
     });
   });
 
-  it("shows a closed policy as zero", async () => {
-    const closed = policies.map((row) =>
-      row.source === "monthly" ? { ...row, effective_to: "2020-01-01T00:00:00Z" } : row,
-    );
-    expect((await getAiCreditSettingsForAdmin(settingsClient(prices, closed))).monthlyRefill).toBe(
-      0,
+  it("ignores a closed policy", async () => {
+    const closed = [
+      { id: 9, source: "monthly", amount: 20, effective_to: "2020-01-01T00:00:00Z" },
+      ...policies,
+    ];
+    expect((await getAiCreditSettingsForAdmin(settingsClient(prices, closed))).freeMonthly).toBe(
+      40,
     );
   });
 

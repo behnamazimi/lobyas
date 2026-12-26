@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { TopUpButton } from "@/components/ai-credits/top-up-button";
 import { SettingsPanel, SettingsRow, SettingsStack } from "@/components/settings/ui";
-import { formatUtcDate, refillLines } from "@/lib/ai-credits/explainer";
+import { formatRenewalDay, formatUtcDate } from "@/lib/ai-credits/explainer";
 import { freeExtraLine } from "@/lib/ai-credits/topup-copy";
-import type { CreditSchedule, TopUpState } from "@/lib/ai-credits/types";
+import type { TopUpState } from "@/lib/ai-credits/types";
 import type { AiAccessView } from "@/lib/llm/types";
 import { describeAllowance } from "@/lib/plan/ai-allowance";
 import { planName, type Plan } from "@/lib/plan/plan";
@@ -40,33 +40,13 @@ function FreeExtraRow({ topUp }: { topUp: TopUpState | undefined }) {
   );
 }
 
-/** When more AI arrives and what runs out. Hidden when there is nothing to say. */
-function RenewalRow({ schedule }: { schedule: CreditSchedule | null }) {
-  const lines = refillLines(schedule);
-  if (lines.length === 0) return null;
-
-  return (
-    <SettingsRow
-      title="Renewal"
-      description={
-        <ul className="m-0 list-none space-y-1 p-0">
-          {lines.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      }
-    >
-      {null}
-    </SettingsRow>
-  );
-}
-
 function describeAiLeft(ai: AiAccessView): string {
   const left = ai.kind === "credits" ? describeAllowance(ai.remaining, ai.costs) : null;
-  return left ? `Enough for ${left}. Making a story's audio counts too.` : ALL_USED;
+  const status = left ? `Enough for ${left}. Making a story's audio counts too.` : ALL_USED;
+  return `${status} Renews ${formatRenewalDay(new Date())}.`;
 }
 
-function AiRows({ ai, schedule }: { ai: AiAccessView; schedule: CreditSchedule | null }) {
+function AiRows({ ai }: { ai: AiAccessView }) {
   if (ai.kind === "unavailable" && ai.reason === "none") {
     return (
       <SettingsRow title="AI" description="AI isn't available right now.">
@@ -80,7 +60,6 @@ function AiRows({ ai, schedule }: { ai: AiAccessView; schedule: CreditSchedule |
       <SettingsRow title="AI left" description={describeAiLeft(ai)}>
         {null}
       </SettingsRow>
-      <RenewalRow schedule={schedule} />
       <FreeExtraRow topUp={ai.topUp} />
     </>
   );
@@ -90,15 +69,14 @@ type PlanPanelProps = {
   /** Null when it couldn't be read. */
   plan: Plan | null;
   ai: AiAccessView;
-  schedule: CreditSchedule | null;
 };
 
-export function PlanPanel({ plan, ai, schedule }: PlanPanelProps) {
+export function PlanPanel({ plan, ai }: PlanPanelProps) {
   return (
     <SettingsPanel id="ai" title="Your plan" description="What you have, and how much AI is left.">
       <SettingsStack>
         {plan ? <PlanRow plan={plan} /> : null}
-        <AiRows ai={ai} schedule={schedule} />
+        <AiRows ai={ai} />
       </SettingsStack>
       <p className="m-0 text-xs leading-snug font-semibold text-muted">
         When you use AI, the terms, definitions and any outline you write are sent to our AI

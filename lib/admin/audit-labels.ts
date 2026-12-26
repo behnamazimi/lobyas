@@ -48,6 +48,7 @@ export const APP_AUDIT_ACTIONS = {
     label: "Collection kind changed",
     describe: (d) => `${text(d.from) ?? "?"} to ${text(d.to) ?? "?"}`,
   },
+  // The switch is gone; this names the entries already in the log.
   "app.ai_credits_enabled": {
     label: "AI credits switched",
     describe: (d) => `Now ${onOff(d.enabled)}`,
@@ -150,14 +151,16 @@ export const DB_AUDIT_ACTIONS = {
     label: "AI credit settings changed",
     describe: (d) => {
       const next = asDetails(d.new ?? null);
-      // Rows from before grant policies use the older names.
-      const starter = text(next.starter ?? next.default_allowance) ?? "?";
-      const monthly = text(next.monthly ?? next.monthly_refill) ?? "?";
+      const free = text(next.free);
+      // Rows from before the plans had one amount each use older names.
+      const starter = text(next.starter ?? next.default_allowance);
+      const monthly = text(next.monthly ?? next.monthly_refill);
       const pro = text(next.pro);
       const topUp = text(next.topup ?? next.self_topup_amount);
       return [
-        `Allowance ${starter}`,
-        `monthly ${monthly}`,
+        free && `Free ${free}`,
+        starter && `Allowance ${starter}`,
+        monthly && `monthly ${monthly}`,
         pro && `Pro ${pro}`,
         `quiz ${text(next.quiz ?? next.quiz_cost) ?? "?"}`,
         `story ${describeStoryPrice(next)}`,

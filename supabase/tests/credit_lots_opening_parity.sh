@@ -78,7 +78,10 @@ end $$;
 select label || ' expects ' || expected from public._parity order by label;
 SQL
 
-pnpm -s supabase migration up >/dev/null 2>&1
+# Only the credit lots migrations: a later one gives existing accounts the new monthly amount.
+for migration in 20261018100000_credit_lots_schema 20261018110000_credit_lots_functions; do
+  "${PSQL[@]}" --single-transaction -f "supabase/migrations/$migration.sql" >/dev/null
+done
 
 FAILED="$("${PSQL[@]}" <<'SQL'
 select string_agg(p.label || ': expected ' || p.expected || ', got ' || b.remaining, '; ')

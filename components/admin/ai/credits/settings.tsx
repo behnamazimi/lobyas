@@ -16,21 +16,15 @@ const FIELDS: {
   step?: string;
 }[] = [
   {
-    key: "defaultAllowance",
-    label: "Starter credits",
-    hint: "New accounts get this once, for good. Accounts that already existed keep what they had.",
-    min: 0,
-  },
-  {
-    key: "monthlyRefill",
-    label: "Monthly credits",
-    hint: "New accounts get this each month, with no rollover.",
-    min: 0,
+    key: "freeMonthly",
+    label: "Free, credits a month",
+    hint: "Everyone on Free gets this each month, with no rollover.",
+    min: 1,
   },
   {
     key: "proMonthly",
-    label: "Pro monthly credits",
-    hint: "Everyone with Pro gets this each month on top, with no rollover.",
+    label: "Pro, credits a month",
+    hint: "Everyone with Pro gets this in total each month, with no rollover.",
     min: 1,
   },
   {
@@ -101,8 +95,8 @@ export function AdminAiCreditsSettings({
   return (
     <AdminSection
       id="ai-credits-settings"
-      title="Allowance and costs"
-      description="Changes apply to everyone straight away. Raising the allowance is safe. Lowering it takes credits away from people who are mid-use."
+      title="Monthly amounts and costs"
+      description="Costs change for everyone straight away. New monthly amounts reach people the next time they get credits; what they already have this month stays."
     >
       <div className="grid gap-3 sm:grid-cols-2">
         {FIELDS.map(({ key, label, hint, min, step }) => (
@@ -133,8 +127,8 @@ export function AdminAiCreditsSettings({
       ) : null}
       {!values && changed ? (
         <p role="alert" className="m-0 text-sm text-error">
-          Allowances are whole numbers, up to 1,000,000. Prices can have decimals, from 0.001 up to
-          1,000.
+          Monthly amounts are whole numbers, up to 1,000,000, and Pro must be more than Free. Prices
+          can have decimals, from 0.001 up to 1,000.
         </p>
       ) : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -155,8 +149,8 @@ export function AdminAiCreditsSettings({
       <ConfirmDialog
         isOpen={confirming}
         onOpenChange={setConfirming}
-        title="Change allowance or costs?"
-        description={`This applies to all ${totalPeople} ${totalPeople === 1 ? "person" : "people"} straight away.`}
+        title="Change amounts or costs?"
+        description={`This applies to all ${totalPeople} ${totalPeople === 1 ? "person" : "people"}.`}
         confirmLabel="Save changes"
         onConfirm={save}
       />

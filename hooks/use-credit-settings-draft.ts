@@ -13,8 +13,7 @@ function toNumber(value: string): number {
 
 function toDraft(values: CreditSettingsInput): CreditDraft {
   return {
-    defaultAllowance: String(values.defaultAllowance),
-    monthlyRefill: String(values.monthlyRefill),
+    freeMonthly: String(values.freeMonthly),
     proMonthly: String(values.proMonthly),
     quizCreditsPerQuestion: String(values.quizCreditsPerQuestion),
     storyBaseCredits: String(values.storyBaseCredits),
@@ -25,8 +24,7 @@ function toDraft(values: CreditSettingsInput): CreditDraft {
 }
 
 const KEYS = [
-  "defaultAllowance",
-  "monthlyRefill",
+  "freeMonthly",
   "proMonthly",
   "quizCreditsPerQuestion",
   "storyBaseCredits",
@@ -39,8 +37,7 @@ export function useCreditSettingsDraft(settings: AiCreditSettingsView) {
   const [draft, setDraft] = useState<CreditDraft>(() => toDraft(settings));
 
   const parsed = creditSettingsSchema.safeParse({
-    defaultAllowance: toNumber(draft.defaultAllowance),
-    monthlyRefill: toNumber(draft.monthlyRefill),
+    freeMonthly: toNumber(draft.freeMonthly),
     proMonthly: toNumber(draft.proMonthly),
     quizCreditsPerQuestion: toNumber(draft.quizCreditsPerQuestion),
     storyBaseCredits: toNumber(draft.storyBaseCredits),
@@ -55,8 +52,7 @@ export function useCreditSettingsDraft(settings: AiCreditSettingsView) {
   // Lowering what people get, or changing what things cost, hits everyone at once.
   const needsConfirmation =
     parsed.success &&
-    (parsed.data.defaultAllowance < settings.defaultAllowance ||
-      parsed.data.monthlyRefill < settings.monthlyRefill ||
+    (parsed.data.freeMonthly < settings.freeMonthly ||
       parsed.data.proMonthly < settings.proMonthly ||
       parsed.data.quizCreditsPerQuestion !== settings.quizCreditsPerQuestion ||
       parsed.data.storyBaseCredits !== settings.storyBaseCredits ||

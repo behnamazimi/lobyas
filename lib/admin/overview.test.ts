@@ -45,7 +45,6 @@ const healthy: OverviewInput = {
   newIssues: 0,
   requests: { waiting: 0, overdue: 0 },
   credits: summary,
-  creditsEnabled: true,
   featuresOff: [],
   syncNote: null,
 };
@@ -108,7 +107,7 @@ describe("buildAttentionItems", () => {
     expect(buildAttentionItems(healthy).filter((i) => i.id.startsWith("health-"))).toHaveLength(1);
   });
 
-  it("flags high refunds, the credits switch, exhausted people and a stalled sync", () => {
+  it("flags high refunds, exhausted people and a stalled sync", () => {
     const items = buildAttentionItems({
       ...healthy,
       credits: {
@@ -118,15 +117,9 @@ describe("buildAttentionItems", () => {
         refundUsers24h: 3,
         usersExhausted: 1,
       },
-      creditsEnabled: false,
       syncNote: "A sync has stalled.",
     });
-    expect(items.map((item) => item.id)).toEqual([
-      "refunds-high",
-      "credits-off",
-      "sync",
-      "exhausted",
-    ]);
+    expect(items.map((item) => item.id)).toEqual(["refunds-high", "sync", "exhausted"]);
   });
 
   it("points at the reported view when collections have open reports", () => {
@@ -157,13 +150,11 @@ describe("buildAttentionItems", () => {
       newIssues: null,
       requests: null,
       credits: null,
-      creditsEnabled: null,
       featuresOff: null,
       syncNote: null,
     });
     expect(items.map((item) => item.id).sort()).toEqual([
       "unreadable-credits",
-      "unreadable-credits-switch",
       "unreadable-features",
       "unreadable-issues",
       "unreadable-reports",

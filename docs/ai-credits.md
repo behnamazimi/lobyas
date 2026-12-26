@@ -10,7 +10,7 @@ works, what Pro adds, and where the logic lives.
 
 Each AI request resolves to one of two outcomes:
 
-1. **AI credits.** The app's key is set up, credits are switched on, and the
+1. **AI credits.** The app's key is set up, the feature is switched on, and the
    balance covers the price. The app's key is used and the request spends
    credits.
 2. **Unavailable.** None of the above. The screen offers a top-up when the
@@ -119,16 +119,17 @@ month, and lapses at month end. It isn't prorated.
 Grant policies (`credit_grant_policies`) decide who gets credits, how much, how
 often, and when they lapse. They are rows, so changing them needs no deploy.
 
-| Policy         | Amount | Rule                                                                       |
-| -------------- | ------ | -------------------------------------------------------------------------- |
-| Starter        | 50     | Once per new account, never expires                                        |
-| Monthly refill | 20     | Each UTC month for new accounts, lapses at month end                       |
-| Pro            | 600    | Each UTC month for people with Pro, lapses at month end                    |
-| Self top-up    | 30     | Everyone: once a UTC day, only under 10 credits left, lapses after 90 days |
+| Policy      | Amount | Rule                                                                          |
+| ----------- | ------ | ----------------------------------------------------------------------------- |
+| Free        | 40     | Everyone, each UTC month, lapses at month end                                 |
+| Pro         | 600    | On top of Free, so 640 in total. Each UTC month with Pro, lapses at month end |
+| Starter     | 50     | Closed: only accounts from before December 2026 have it. Never expires        |
+| Self top-up | 30     | Everyone: once a UTC day, only under 10 credits left, lapses after 90 days    |
 
-Accounts that existed at the cutover keep their own terms: their opening lots,
-and the monthly refill they had (30 by default), starting the month after the
-cutover. A policy is changed by closing it (`effective_to`) and adding a new
+Pro is stored as what it adds to Free, so Pro given mid-month adds only the
+difference. The admin form and the settings function use the total. A starter credit
+is only written on first use, which is why that policy is limited to older accounts
+instead of ended: ending it would take unused credits away. A policy is changed by closing it (`effective_to`) and adding a new
 one. The key that stops a double grant is the person, the source and the
 period, so changing a policy mid-month never regrants the running period.
 
@@ -245,8 +246,8 @@ No screen shows credits. `lib/plan/ai-allowance.ts` turns a balance into words, 
 percentage, because `ai_credit_balance.total` drops when a lot is used up.
 
 - Settings, **Your plan** (`components/settings/plan-panel.tsx`): the plan, what is left,
-  the free extra, and when more arrives and some runs out, in UTC
-  (`lib/ai-credits/explainer.ts`, from `my_credit_schedule()`).
+  the day it renews (always the 1st, in UTC) and the free extra. The 90-day limit on a
+  free extra isn't shown.
 - Me: the plan and what is left, with a link to that panel.
 - The public account menu: only the plan's name, looked up when the menu opens so
   ordinary page loads don't pay for it. It is hidden when `CENTRAL_LLM_API_KEY` isn't set.
@@ -278,18 +279,17 @@ cap in the provider's console as a backstop.
 ## Changing settings and helping a user
 
 Admins manage AI credits at `/admin/ai/credits`, reached from AI in the admin
-sidebar (see [admin.md](admin.md)). There you can switch AI credits on or off
-and change what new accounts get (starter and monthly credits), what Pro adds, the
-top-up amount, and the prices (quiz per question, story base and per term, narration per
+sidebar (see [admin.md](admin.md)). There you can change what Free and Pro get each month (Pro's is the
+total, and must be more than Free's), the top-up amount, and the prices (quiz per question, story base and per term, narration per
 1,000 characters). Saving closes the policies and adds new price rows as needed;
-it never rewrites history. Policies kept for accounts that existed at the
-cutover aren't touched by the form.
+it never rewrites history. To switch AI off, use each feature's own switch on the AI
+features page. `ai_credit_settings.enabled` is always true and has no control.
 
-**Grant** adds a lot to someone's balance by email, with an optional expiry.
-**Reset** restores a person's free allowance: it writes off what is left of
-their starter, monthly, Pro, top-up and opening lots, and of earlier resets, and
-gives them fresh lots from the policies that apply to their account. Admin grants and refunds are kept.
-Both keep every record. Turning credits off also hides the free extra.
+A person's own page (`/admin/people/[id]`) is the only place to give extra credits or
+reset. **Grant** adds a lot to their balance, with an optional expiry. **Reset** gives this
+month's amount back: it writes off what is left of their monthly, Pro and top-up lots and
+of earlier resets, then grants the month again. Starter and opening credits, admin grants and
+refunds are kept. Both keep every record.
 
 If you ever need to work on them directly, use the Supabase SQL editor:
 
@@ -365,8 +365,7 @@ narration can never spend credits.
 
 Quiz and Stories read their row before every request (`resolveAiAccess`). A
 feature that is switched off is off for everyone, and admins can switch them on
-the AI credits admin page. This is a separate lever from the credits switch,
-which only stops use of the app's key. If the settings can't be read the request
+the AI features admin page. If the settings can't be read the request
 goes ahead, so an app deployed ahead of its database keeps working; a missing
 row means off.
 

@@ -1,57 +1,28 @@
+import Link from "next/link";
 import { formatAdminDate } from "@/lib/admin/format";
 import type { AiCreditUsageRow } from "@/lib/ai-credits/admin";
 
-function RowActions({
-  row,
-  isPending,
-  onGrant,
-  onReset,
-  className,
-}: {
-  row: AiCreditUsageRow;
-  isPending: boolean;
-  onGrant: (email: string) => void;
-  onReset: (row: AiCreditUsageRow) => void;
-  className: string;
-}) {
+function PersonLink({ row }: { row: AiCreditUsageRow }) {
   return (
-    <>
-      <button
-        type="button"
-        className={`btn btn-outline transition-transform active:scale-[0.96] ${className}`}
-        onClick={() => onGrant(row.email)}
-      >
-        Grant
-      </button>
-      <button
-        type="button"
-        className={`btn btn-outline transition-transform active:scale-[0.96] ${className}`}
-        disabled={isPending}
-        onClick={() => onReset(row)}
-      >
-        Reset
-      </button>
-    </>
+    <Link
+      href={`/admin/people/${row.userId}`}
+      prefetch={false}
+      className="link font-medium text-base-content"
+    >
+      {row.email}
+    </Link>
   );
 }
 
-export function UsageCards({
-  usage,
-  isPending,
-  onGrant,
-  onReset,
-}: {
-  usage: AiCreditUsageRow[];
-  isPending: boolean;
-  onGrant: (email: string) => void;
-  onReset: (row: AiCreditUsageRow) => void;
-}) {
+export function UsageCards({ usage }: { usage: AiCreditUsageRow[] }) {
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0 md:hidden">
       {usage.map((row) => (
         <li key={row.userId} className="flex flex-col gap-3 rounded-lg border border-base-300 p-3">
           <div className="min-w-0">
-            <p className="m-0 truncate font-medium text-base-content">{row.email}</p>
+            <p className="m-0 truncate">
+              <PersonLink row={row} />
+            </p>
             <p className="m-0 text-xs text-base-content/50">
               Last activity {formatAdminDate(row.lastActivity)}
             </p>
@@ -70,32 +41,13 @@ export function UsageCards({
               </div>
             ))}
           </dl>
-          <div className="grid grid-cols-2 gap-2">
-            <RowActions
-              row={row}
-              isPending={isPending}
-              onGrant={onGrant}
-              onReset={onReset}
-              className="min-h-11"
-            />
-          </div>
         </li>
       ))}
     </ul>
   );
 }
 
-export function UsageTable({
-  usage,
-  isPending,
-  onGrant,
-  onReset,
-}: {
-  usage: AiCreditUsageRow[];
-  isPending: boolean;
-  onGrant: (email: string) => void;
-  onReset: (row: AiCreditUsageRow) => void;
-}) {
+export function UsageTable({ usage }: { usage: AiCreditUsageRow[] }) {
   return (
     <div className="hidden overflow-x-auto rounded-lg border border-base-300 md:block">
       <table className="table">
@@ -105,14 +57,15 @@ export function UsageTable({
             <th className="text-right">Used</th>
             <th className="text-right">Granted</th>
             <th className="text-right">Left</th>
-            <th></th>
           </tr>
         </thead>
         <tbody>
           {usage.map((row) => (
             <tr key={row.userId}>
               <td>
-                <p className="m-0 font-medium text-base-content">{row.email}</p>
+                <p className="m-0">
+                  <PersonLink row={row} />
+                </p>
                 <p className="m-0 text-xs text-base-content/50">
                   Last activity {formatAdminDate(row.lastActivity)}
                 </p>
@@ -120,17 +73,6 @@ export function UsageTable({
               <td className="text-right tabular-nums">{row.spent}</td>
               <td className="text-right tabular-nums">{row.granted}</td>
               <td className="text-right tabular-nums">{row.remaining}</td>
-              <td className="whitespace-nowrap text-right">
-                <div className="flex justify-end gap-2">
-                  <RowActions
-                    row={row}
-                    isPending={isPending}
-                    onGrant={onGrant}
-                    onReset={onReset}
-                    className="btn-sm"
-                  />
-                </div>
-              </td>
             </tr>
           ))}
         </tbody>

@@ -77,6 +77,11 @@ describe("describeAudit", () => {
       }).summary,
     ).toBe("Allowance 50, monthly 20, Pro 600, quiz 1, story 2 + 0.5 per term, top-up 30");
     expect(
+      describeAudit("set_ai_credit_settings", {
+        new: { free: 40, pro: 640, topup: 30, quiz: 1, story: [2, 0.5] },
+      }).summary,
+    ).toBe("Free 40, Pro 640, quiz 1, story 2 + 0.5 per term, top-up 30");
+    expect(
       describeAudit("give_pro", { ends_at: "2027-06-30T23:59:59+00:00", note: "tester" }).summary,
     ).toBe('Until 2027-06-30, "tester"');
     expect(describeAudit("give_pro", { ends_at: null, note: null }).summary).toBe("No end date");

@@ -52,8 +52,8 @@ function featureRow(overrides: Record<string, unknown>) {
 
 const resolve = () => resolveAiAccess(client, client, "u1", "quiz");
 
-function state(remaining: number, enabled = true) {
-  return { enabled, remaining, costs };
+function state(remaining: number) {
+  return { remaining, costs };
 }
 
 beforeEach(() => {
@@ -82,11 +82,6 @@ describe("resolveAiAccess", () => {
 
   it("is unavailable when the app has no key", async () => {
     central.config = null;
-    expect(await resolve()).toEqual({ kind: "unavailable", reason: "none" });
-  });
-
-  it("is unavailable when credits are switched off", async () => {
-    credits.state = state(50, false);
     expect(await resolve()).toEqual({ kind: "unavailable", reason: "none" });
   });
 

@@ -4,7 +4,7 @@ import type { CreditSettingsInput } from "./settings-schema";
 
 type Client = SupabaseClient<Database>;
 
-export type AiCreditSettingsView = CreditSettingsInput & { enabled: boolean };
+export type AiCreditSettingsView = CreditSettingsInput;
 
 export type AiCreditUsageRow = {
   userId: string;
@@ -32,28 +32,23 @@ export type AiCreditFailureReason = {
   lastSeen: string;
 };
 
-/** The settings the admin form edits: what new accounts get, and the price rows in effect. */
+/** The settings the admin form edits: what each plan gets a month, and the price rows in effect. */
 export async function getAiCreditSettingsForAdmin(client: Client): Promise<AiCreditSettingsView> {
   const now = new Date().toISOString();
-  const [
-    { data, error },
-    { data: policies, error: policiesError },
-    { data: prices, error: pricesError },
-  ] = await Promise.all([
-    client.from("ai_credit_settings").select("enabled").eq("id", true).single(),
-    client
-      .from("credit_grant_policies")
-      .select("source, amount, accounts_created_to, effective_from, effective_to, id")
-      .is("accounts_created_to", null)
-      .lte("effective_from", now)
-      .order("id", { ascending: false }),
-    client
-      .from("credit_prices")
-      .select("feature, base_credits, credits_per_unit, effective_from")
-      .lte("effective_from", now)
-      .order("effective_from", { ascending: false }),
-  ]);
-  if (error) throw error;
+  const [{ data: policies, error: policiesError }, { data: prices, error: pricesError }] =
+    await Promise.all([
+      client
+        .from("credit_grant_policies")
+        .select("source, amount, accounts_created_to, effective_from, effective_to, id")
+        .is("accounts_created_to", null)
+        .lte("effective_from", now)
+        .order("id", { ascending: false }),
+      client
+        .from("credit_prices")
+        .select("feature, base_credits, credits_per_unit, effective_from")
+        .lte("effective_from", now)
+        .order("effective_from", { ascending: false }),
+    ]);
   if (policiesError) throw policiesError;
   if (pricesError) throw pricesError;
 
@@ -66,10 +61,9 @@ export async function getAiCreditSettingsForAdmin(client: Client): Promise<AiCre
   };
 
   return {
-    enabled: data.enabled,
-    defaultAllowance: amount("starter"),
-    monthlyRefill: amount("monthly"),
-    proMonthly: amount("pro"),
+    freeMonthly: amount("monthly"),
+    // Stored as what Pro adds to Free.
+    proMonthly: amount("monthly") + amount("pro"),
     selfTopupAmount: amount("self_topup"),
     quizCreditsPerQuestion: price("quiz").perUnit,
     storyBaseCredits: price("story").base,

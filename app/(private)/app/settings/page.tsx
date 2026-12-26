@@ -24,7 +24,7 @@ async function PlanPanelServer() {
   if ("error" in setup) {
     return <p className="text-sm font-semibold text-muted">{setup.error}</p>;
   }
-  return <PlanPanel plan={setup.plan} ai={setup.ai} schedule={setup.schedule} />;
+  return <PlanPanel plan={setup.plan} ai={setup.ai} />;
 }
 
 async function AccountPanelServer() {

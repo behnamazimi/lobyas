@@ -14,28 +14,28 @@ chosen yet.
 
 Made by the owner on December 26, 2026.
 
-| Question                     | Decision                                                                            |
-| ---------------------------- | ----------------------------------------------------------------------------------- |
-| Why pay                      | More AI, plus new non-AI features. Nothing people have today moves to Pro           |
-| Free AI                      | Stays at 20 credits a month, about 4 short stories. The daily top-up ends at launch |
-| Who can buy                  | Anyone. Invite-only is temporary and ends at launch                                 |
-| iPhone app                   | Not public yet. Sell on the web first, add in-app purchase later                    |
-| Who handles VAT and invoices | The provider, as merchant of record. Which provider is still open                   |
-| Pro member runs out of AI    | Waits until next month. No packs                                                    |
-| Current members              | A free Pro gift with an end date when Pro goes on sale                              |
-| Price                        | €6.99 a month or €49.99 a year as the working price, until real costs are measured  |
+| Question                     | Decision                                                                                |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| Why pay                      | More AI, plus new non-AI features. Nothing people have today moves to Pro               |
+| Free AI                      | 40 credits a month for everyone, about 8 short stories. The daily top-up ends at launch |
+| Who can buy                  | Anyone. Invite-only is temporary and ends at launch                                     |
+| iPhone app                   | Not public yet. Sell on the web first, add in-app purchase later                        |
+| Who handles VAT and invoices | The provider, as merchant of record. Which provider is still open                       |
+| Pro member runs out of AI    | Waits until next month. No packs                                                        |
+| Current members              | A free Pro gift with an end date when Pro goes on sale                                  |
+| Price                        | €6.99 a month or €49.99 a year as the working price, until real costs are measured      |
 
 Still open: the provider, the first new Pro feature, and how long the gift lasts (6
 months suggested).
 
 ## The offer
 
-|                                          | Free                                            | Pro                                                     |
-| ---------------------------------------- | ----------------------------------------------- | ------------------------------------------------------- |
-| Read, Review, simple quizzes, term audio | Unlimited                                       | Unlimited                                               |
-| AI quizzes, Stories, story audio         | Today's 50 at the start and 20 a month (hidden) | 600 more a month (hidden)                               |
-| What that buys                           | About 4 short stories a month                   | About 65 stories with audio, or 60 ten-question quizzes |
-| Price                                    | Free                                            | €6.99 a month or €49.99 a year, VAT included            |
+|                                          | Free                          | Pro                                                     |
+| ---------------------------------------- | ----------------------------- | ------------------------------------------------------- |
+| Read, Review, simple quizzes, term audio | Unlimited                     | Unlimited                                               |
+| AI quizzes, Stories, story audio         | 40 a month (hidden)           | 640 a month (hidden)                                    |
+| What that buys                           | About 8 short stories a month | About 70 stories with audio, or 64 ten-question quizzes |
+| Price                                    | Free                          | €6.99 a month or €49.99 a year, VAT included            |
 
 Never call Pro "unlimited". The pricing page says what it includes.
 
@@ -45,14 +45,15 @@ The numbers, using the cost per credit in [credits-foundation.md](credits-founda
 | Per month                                      | Monthly plan | Yearly plan |
 | ---------------------------------------------- | ------------ | ----------- |
 | Left after 21% VAT and a 5% + 50¢ fee          | about €4.98  | about €3.20 |
-| Cost if all 600 are used, expected ($0.0030)   | $1.80        | $1.80       |
-| Cost if all 600 are used, worst case ($0.0056) | $3.36        | $3.36       |
+| Cost if all 640 are used, expected ($0.0030)   | $1.92        | $1.92       |
+| Cost if all 640 are used, worst case ($0.0056) | $3.58        | $3.58       |
 
 The fee is Paddle's, as an example. Redo this table for the provider you choose.
-The yearly plan roughly breaks even in the worst case. **Check the real cost per
+The yearly plan roughly breaks even in the worst case. A Free member who uses all 40 costs
+about $0.12 a month, $0.22 at worst. **Check the real cost per
 credit first** with the last query in "Checking that it works" in
 [ai-credits.md](ai-credits.md). `ai_credit_costs` now has measured data.
-If it is above $0.004 at the January rate, lower 600 before launch.
+If it is above $0.004 at the January rate, lower 640 before launch.
 
 ## How it works
 
@@ -62,9 +63,9 @@ have Pro now?". Gifts, trials and payments each just write a row.
 
 | Source         | Who writes the row                      | Ends                                   | AI allowance                    |
 | -------------- | --------------------------------------- | -------------------------------------- | ------------------------------- |
-| `gift`         | An admin, on the person's page          | On a date the admin picks, or never    | 600 a month                     |
+| `gift`         | An admin, on the person's page          | On a date the admin picks, or never    | 640 a month                     |
 | `trial`        | The person, with one button and no card | After 14 days                          | 150 once, lapses with the trial |
-| `paid` (later) | The payment provider's webhook          | When the paid period ends, plus 7 days | 600 a month                     |
+| `paid` (later) | The payment provider's webhook          | When the paid period ends, plus 7 days | 640 a month                     |
 
 Rows can overlap: Pro is on while any row is current. So a gifted member who later pays, or
 a cancelled gift during a paid period, needs no special case.
@@ -76,7 +77,7 @@ a cancelled gift during a paid period, needs no special case.
   `my_plan()`. The trial adds its source and a unique index for one per person.
 - `_is_pro(user, at)`: true while any row is current.
 - Allow `pro` and `trial` in the two `source` checks (ledger and
-  `credit_grant_policies`), and add two policies: `pro` (600, monthly, ends at month
+  `credit_grant_policies`), and add two policies: `pro` (600 on top of Free, monthly, ends at month
   end) and `trial` (150, once, on request, 14 days).
 - `_ai_credit_due_grants`: skip the `pro` policy unless the person had a row this month
   that isn't a trial. Checking only for a current row would take back credits they
@@ -85,13 +86,12 @@ a cancelled gift during a paid period, needs no special case.
   someone who gets Pro mid-month.
 - The trial has its own source for the same reason. If it used `pro`, someone who used
   up the trial and then paid in the same month would get nothing until the next.
-- `my_credit_schedule`: it only reads the `monthly` source; add `pro`.
 - `admin_reset_ai_credits`: include `pro`. Also write off old `reset` lots: today
   resetting someone twice stacks two allowances.
 
 Pro credits follow the UTC calendar month, like the free refill, so gifts, monthly and
 yearly plans all work the same way. The cost: one month of Pro usually touches two
-calendar months, so it can get 600 twice, once per subscription.
+calendar months, so it can get 640 twice, once per subscription.
 
 ### Free access for chosen people
 
@@ -112,7 +112,7 @@ again before it ends. After it they are on Free, with no automatic charge.
 - Keep the button off until there is something to buy. A trial used up earlier is
   spent, and that person can't try Pro again at launch.
 - Full use costs about $0.45 at the expected rate. With open sign-up, someone can make new
-  accounts for more trials and starter credits (about $0.15 each). See
+  accounts for more trials and Free months (about $0.12 each). See
   [Opening sign-up](#opening-sign-up).
 
 ### Pro-only features that aren't AI
@@ -242,10 +242,10 @@ One small public page, `/pricing`, with two cards side by side (stacked on a pho
   €0                         (price, once on sale)
   Read, Review and           Everything in Free
     simple quizzes           Much more AI every month:
-  Your own collections         about 65 stories with audio
-  Hear any term                or 60 ten-question quizzes
+  Your own collections         about 70 stories with audio
+  Hear any term                or 64 ten-question quizzes
   Some AI every month:       (Pro-only features, if any)
-    about 4 short stories
+    about 8 short stories
   [Request access / Study]   [Not on sale yet]
 
   When does the AI renew?  What happens if I stop Pro?
@@ -304,7 +304,7 @@ release.
 
 ## Order of work
 
-Steps 1 to 3 are built. The trial's database parts (its source, policy and
+Steps 1 to 3 are built, and each plan has one monthly amount. The trial's database parts (its source, policy and
 `my_start_trial()`) come in step 7.
 
 **Now, without a merchant account:**
@@ -330,14 +330,13 @@ Steps 1 to 3 are built. The trial's database parts (its source, policy and
 
 To stop selling, close checkout and reopen the top-up policy. Paying members keep Pro.
 
-Existing accounts keep their balance and their own monthly refill. They only lose the
-daily top-up in step 9, and get free Pro at the same time, so tell them first.
+Existing accounts lose the daily top-up in step 9, and get free Pro at the same time, so tell them first.
 
 ## Tests
 
 - SQL: a gift with and without an end date, ended early, given mid-month, two overlapping
-  rows, reset, next refill, and members can't write `pro_access`. With the trial: only one
-  each, and paying after using it up gives the full 600.
+  rows, reset, next month, and members can't write `pro_access`. With the trial: only one
+  each, and paying after using it up gives the full Pro amount.
 - E2E: a gifted member can generate past the free limit; a Free member can't use a Pro
   feature by calling it directly.
 - Unit: the wording helper (nothing left, less than one story, plenty). The existing

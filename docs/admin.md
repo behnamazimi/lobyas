@@ -10,13 +10,13 @@ and what they cost. It lives under `/admin`, with the code in `app/(private)/adm
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `/admin`                  | Overview: what needs attention (missing keys, refunds, switches off, waitlist, stalled sync) and recent activity                      |
 | `/admin/people`           | Waitlist (approve one or up to ten at a time, resend), shared codes, and the members list                                             |
-| `/admin/people/[id]`      | One person: waitlist request, narration, plan (give or end Pro), AI credits, admin history, suspend, delete                           |
+| `/admin/people/[id]`      | One person: waitlist request, narration, plan (give or end Pro), extra credits and reset, admin history, suspend, delete              |
 | `/admin/collections`      | Built-in and all collections, read-only: status, address, narration mode; the Reported view lists reported ones                       |
 | `/admin/collections/[id]` | One collection: status, kind, address, sharing and reports, narration mode, audio sync and per-term clips                             |
 | `/admin/requests`         | Collection requests: queue, switches and estimates; `/admin/requests/[id]` accepts, asks, merges, declines, delivers                  |
 | `/admin/issues`           | Problems and ideas people sent; `/admin/issues/[id]` shows one with its screenshot, marks it done or won't do, deletes it             |
 | `/admin/ai`               | Every AI feature: switch, vendor, what is sent, price or limit                                                                        |
-| `/admin/ai/credits`       | Credits switch, starter, monthly and Pro credits, prices, health, usage, grants                                                       |
+| `/admin/ai/credits`       | What Free and Pro get each month, top-up, prices, health, usage                                                                       |
 | `/admin/ai/narration`     | Narration switch, the voice used first for each kind of clip, Murf and ElevenLabs switches, limits, access; links to the running sync |
 | `/admin/system/audit`     | What admins changed, and when                                                                                                         |
 | `/admin/system/queue`     | Queue debug: what Read, Review and Quiz would serve one member now, what is on cooldown, and what is left out                         |

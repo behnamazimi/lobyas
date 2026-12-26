@@ -60,7 +60,7 @@ begin
   assert not has_function_privilege('anon', 'public.admin_set_narration_enabled(boolean)', 'execute'), 'line 61';
   assert not has_function_privilege('anon', 'public.admin_set_narration_caps(integer,integer)', 'execute'), 'line 62';
   assert not has_function_privilege('anon', 'public.admin_set_narration_provider(text,boolean)', 'execute'), 'anon could switch a narration provider';
-  assert not has_function_privilege('anon', 'public.admin_set_ai_credit_settings(integer,integer,integer,numeric,numeric,numeric,numeric,integer)', 'execute'), 'line 63';
+  assert not has_function_privilege('anon', 'public.admin_set_ai_credit_settings(integer,integer,integer,numeric,numeric,numeric,numeric)', 'execute'), 'line 63';
   assert not has_function_privilege('anon', 'public.admin_write_audit(text,text,text,jsonb)', 'execute'), 'line 64';
   assert not has_function_privilege('authenticated', 'public._admin_audit_insert(text,text,text,jsonb)', 'execute'), 'line 65';
   assert not has_function_privilege('service_role', 'public._admin_audit_insert(text,text,text,jsonb)', 'execute'), 'line 66';
@@ -274,8 +274,8 @@ begin
   assert (select daily_cap = 1000 from public.ai_feature_settings where feature = 'narration_term'), 'a refused call changed a cap';
 
   -- AI credit settings.
-  perform public.admin_set_ai_credit_settings(90, 20, 50, 3, 4, 2, 6);
-  assert (select amount = 90 from public.credit_grant_policies where source = 'starter' and effective_to is null), 'starter policy';
+  perform public.admin_set_ai_credit_settings(90, 700, 50, 3, 4, 2, 6);
+  assert (select amount = 90 from public.credit_grant_policies where source = 'monthly' and effective_to is null), 'Free policy';
   assert (select amount = 50 from public.credit_grant_policies where source = 'self_topup' and effective_to is null), 'top-up policy';
   assert (select credits_per_unit = 3 from public.credit_prices where feature = 'quiz' order by effective_from desc limit 1), 'quiz price';
   assert (select base_credits = 4 and credits_per_unit = 2 from public.credit_prices where feature = 'story' order by effective_from desc limit 1), 'story price';
@@ -285,7 +285,7 @@ begin
     begin
       perform public.admin_set_ai_credit_settings(
         case v_count when 1 then -1 else 10 end,
-        case v_count when 2 then 1000001 else 10 end,
+        case v_count when 2 then 1000001 else 20 end,
         case v_count when 3 then 0 else 10 end,
         case v_count when 4 then 0 else 2 end,
         case v_count when 5 then -1 else 2 end,
@@ -295,7 +295,7 @@ begin
     assert v_failed, 'bad credit settings accepted, case ' || v_count;
   end loop;
   v_failed := false;
-  begin perform public.admin_set_ai_credit_settings(1, 1, 1, null, 1, 1, 1); exception when others then v_failed := true; end;
+  begin perform public.admin_set_ai_credit_settings(1, 2, 1, null, 1, 1, 1); exception when others then v_failed := true; end;
   assert v_failed, 'a null price was accepted';
   assert (select credits_per_unit = 3 from public.credit_prices where feature = 'quiz' order by effective_from desc limit 1), 'a refused call changed a price';
 
@@ -329,7 +329,7 @@ begin
   assert (select count(*) from public.admin_audit_log where actor_id = admin_id and action = 'set_narration_caps') = 2, 'narration caps audit rows';
   assert (select count(*) from public.admin_audit_log where actor_id = admin_id and action = 'set_ai_credit_settings') = 1, 'credit settings audit rows';
   assert exists (select 1 from public.admin_audit_log where actor_id = admin_id and action = 'publish_collection' and target_id = d1::text and details->>'slug' = 'rpc-one'), 'publish audit details';
-  assert (select details->'new'->>'quiz' = '3' and (details->'old'->'prices'->'quiz'->>1)::numeric = 1 and (details->'old'->>'starter')::numeric = 50
+  assert (select details->'new'->>'quiz' = '3' and (details->'old'->'prices'->'quiz'->>1)::numeric = 1 and (details->'old'->>'free')::numeric = 40 and (details->'old'->>'pro')::numeric = 640
           from public.admin_audit_log where actor_id = admin_id and action = 'set_ai_credit_settings'), 'old and new values in the credit settings audit row';
   execute 'reset role';
 

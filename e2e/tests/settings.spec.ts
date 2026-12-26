@@ -9,7 +9,7 @@ test.describe("Settings", () => {
     await expect(page.getByText("Free plan")).toBeVisible();
     await page.getByRole("link", { name: "Details" }).click();
 
-    await expect(page.getByText("You've used your AI for now.")).toBeVisible();
+    await expect(page.getByText(/You've used your AI for now\. Renews \w+ 1\./)).toBeVisible();
     await page.getByRole("button", { name: "Get more for free" }).click();
 
     await expect.poll(() => creditsLeft(user.id)).toBe(30);

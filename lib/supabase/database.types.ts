@@ -2286,11 +2286,10 @@ export type Database = {
       admin_reset_ai_credits: { Args: { p_note: string; p_user_id: string }; Returns: undefined };
       admin_set_ai_credit_settings: {
         Args: {
-          p_monthly: number;
+          p_free: number;
           p_narration_per_thousand: number;
-          p_pro?: number;
+          p_pro: number;
           p_quiz_per_question: number;
-          p_starter: number;
           p_story_base: number;
           p_story_per_term: number;
           p_topup: number;
@@ -2566,15 +2565,6 @@ export type Database = {
           p_topic: string;
         };
         Returns: Json;
-      };
-      my_credit_schedule: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          expiring_amount: number;
-          expiring_at: string;
-          next_refill_amount: number;
-          next_refill_at: string;
-        }[];
       };
       my_dismiss_collection_request: { Args: { p_id: string }; Returns: undefined };
       my_dismiss_promo: { Args: { p_id: string }; Returns: undefined };

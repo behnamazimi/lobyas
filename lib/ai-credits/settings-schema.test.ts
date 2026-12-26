@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 import { creditSettingsSchema, grantCreditsSchema } from "./settings-schema";
 
 const valid = {
-  defaultAllowance: 100,
-  monthlyRefill: 30,
-  proMonthly: 600,
+  freeMonthly: 40,
+  proMonthly: 640,
   quizCreditsPerQuestion: 1,
   storyBaseCredits: 2,
   storyCreditsPerTerm: 0.5,
@@ -17,10 +16,7 @@ describe("creditSettingsSchema", () => {
     expect(creditSettingsSchema.safeParse(valid).success).toBe(true);
   });
 
-  it("allows a zero allowance, refill or story base but not a free action", () => {
-    expect(
-      creditSettingsSchema.safeParse({ ...valid, defaultAllowance: 0, monthlyRefill: 0 }).success,
-    ).toBe(true);
+  it("allows a zero story base but not a free action", () => {
     expect(creditSettingsSchema.safeParse({ ...valid, quizCreditsPerQuestion: 0 }).success).toBe(
       false,
     );
@@ -33,11 +29,9 @@ describe("creditSettingsSchema", () => {
     expect(creditSettingsSchema.safeParse({ ...valid, storyBaseCredits: 0 }).success).toBe(true);
   });
 
-  it("rejects negatives, fractional allowances, NaN and values past the database bounds", () => {
-    for (const bad of [-1, 2.5, Number.NaN, 1_000_001]) {
-      expect(creditSettingsSchema.safeParse({ ...valid, defaultAllowance: bad }).success).toBe(
-        false,
-      );
+  it("rejects zero, negatives, fractional amounts, NaN and values past the database bounds", () => {
+    for (const bad of [0, -1, 2.5, Number.NaN, 1_000_001]) {
+      expect(creditSettingsSchema.safeParse({ ...valid, freeMonthly: bad }).success).toBe(false);
     }
     expect(creditSettingsSchema.safeParse({ ...valid, quizCreditsPerQuestion: 1001 }).success).toBe(
       false,
@@ -45,14 +39,21 @@ describe("creditSettingsSchema", () => {
   });
 });
 
+describe("the plan amounts", () => {
+  it("must give Pro more than Free", () => {
+    expect(creditSettingsSchema.safeParse({ ...valid, proMonthly: 40 }).success).toBe(false);
+    expect(creditSettingsSchema.safeParse({ ...valid, proMonthly: 41 }).success).toBe(true);
+  });
+});
+
 describe("grantCreditsSchema", () => {
   it("accepts a normal grant and trims the text", () => {
     const parsed = grantCreditsSchema.parse({
-      email: " a@example.com ",
+      userId: "u1",
       amount: 25,
       note: " why ",
     });
-    expect(parsed).toEqual({ email: "a@example.com", amount: 25, note: "why" });
+    expect(parsed).toEqual({ userId: "u1", amount: 25, note: "why" });
   });
 
   it("explains what is wrong", () => {
@@ -60,8 +61,7 @@ describe("grantCreditsSchema", () => {
       const result = grantCreditsSchema.safeParse(input);
       return result.success ? null : result.error.issues[0]?.message;
     };
-    expect(issue({ email: "  ", amount: 5 })).toBe("Enter an email.");
-    expect(issue({ email: "a@example.com", amount: 0 })).toBe("Enter at least 1 credit.");
-    expect(issue({ email: "a@example.com", amount: 10_001 })).toBe("Grant at most 10,000.");
+    expect(issue({ userId: "u1", amount: 0 })).toBe("Enter at least 1 credit.");
+    expect(issue({ userId: "u1", amount: 10_001 })).toBe("Grant at most 10,000.");
   });
 });

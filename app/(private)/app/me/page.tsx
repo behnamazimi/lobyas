@@ -15,7 +15,7 @@ async function loadPlanSummary(): Promise<PlanSummary | null> {
   const { supabase } = await getSessionUser();
   try {
     const [plan, credits] = await Promise.all([getMyPlan(supabase), getMyCreditState(supabase)]);
-    if (!credits?.enabled) return null;
+    if (!credits) return null;
     return { isPro: plan.isPro, aiLeft: describeAllowance(credits.remaining, credits.costs) };
   } catch (err) {
     console.error("Couldn't load the plan:", err);
